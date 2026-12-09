@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PyTorch Part 6: The Losses Behind Alignment, Retrieval, and Evaluation</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="pytorch-part-6-the-losses-behind-alignment-retrieval-and-evaluation">PyTorch Part 6: The Losses Behind Alignment, Retrieval, and Evaluation</h1>
+
+<p>Interviews about alignment and retrieval often end with “show me the loss.” Can you write the Bradley-Terry loss for a reward model? The DPO loss from log-probabilities? The PPO clipped objective, and explain which samples get zero gradient? The contrastive loss that trains an embedding model? Each one is a few lines of PyTorch, and each one has a detail that a careless implementation gets wrong, such as gathering log-probabilities at positions labeled <code>-100</code>.</p>
+
+<p>We write those losses, and the code around them, on the <code>MiniGPT</code> model from <a href="pytorch-transformer.html">Part 3</a>: a reward model with the Bradley-Terry loss, the DPO loss, the PPO clipped objective with a KL penalty and GRPO-style group advantages, masked mean pooling for embeddings, a small vector store with recall@k and MRR, the InfoNCE contrastive loss, corpus perplexity, and BLEU. The page supports Chapter 11 (Alignment), Chapter 12 (Reasoning Models) for GRPO, Chapter 4 (RAG and Agents), and Chapter 5 (Evaluation). Each loss is checked against a value you can derive by hand, such as $\ln 2$ when the model cannot yet tell two responses apart.</p>
+
+<p>The blocks run in order in one session on a CPU. The companion notebook <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part6_alignment_rag_eval.ipynb">part6_alignment_rag_eval.ipynb</a> has all of them, with Part 3’s model code in a setup section at the top. Each block opens with the question an interviewer would ask and closes with the follow-up. One block that needs the <code>transformers</code> library is labeled optional and is not run here.</p>
+
+<h2 id="reward-models-and-the-bradley-terry-loss">Reward Models and the Bradley-Terry Loss</h2>
+
+<p>Reinforcement learning from human feedback (RLHF) starts from preference data: for a prompt $x$, annotators compare two responses and mark the <em>chosen</em> one $y_w$ and the <em>rejected</em> one $y_l$. A <em>reward model</em> $r_\phi$ maps a prompt and response to one scalar score. Chapter 11 trains it with the <em>Bradley-Terry</em> model, which says the probability that $y_w$ is preferred is the sigmoid of the reward difference:</p>
+
+\[\mathcal{L}_{\text{RM}} = -\mathbb{E}\left[\log \sigma\left(r_\phi(x, y_w) - r_\phi(x, y_l)\right)\right]\]
+
+<p>Here $\sigma$ is the sigmoid function and $\mathbb{E}$ is the average over preference pairs. In words, the loss pushes the chosen response’s score above the rejected one’s; only the <em>difference</em> matters, so adding a constant to every reward changes nothing. When the two scores are equal, $\sigma(0) = 0.5$ and the loss is $\ln 2 \approx 0.693$.</p>
+
+<p>Architecturally, a reward model is usually the language model with its LM head replaced by a linear layer that outputs one number, read from the hidden state of the last real token. Our toy preference rule is that annotators prefer the response that contains token 7 more often.</p>
+
+<p><strong>Interview question:</strong> How do you turn a language model into a reward model and train it on preference pairs? What should the loss be before it can tell responses apart?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">copy</span>
+
+<span class="k">def</span> <span class="nf">bradley_terry_loss</span><span class="p">(</span><span class="n">reward_chosen</span><span class="p">,</span> <span class="n">reward_rejected</span><span class="p">):</span>
+    <span class="k">return</span> <span class="o">-</span><span class="n">F</span><span class="p">.</span><span class="n">logsigmoid</span><span class="p">(</span><span class="n">reward_chosen</span> <span class="o">-</span> <span class="n">reward_rejected</span><span class="p">).</span><span class="n">mean</span><span class="p">()</span>
+
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"loss when rewards tie: </span><span class="si">{</span><span class="n">bradley_terry_loss</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span> <span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span>
+      <span class="sa">f</span><span class="s">"  (ln 2 = </span><span class="si">{</span><span class="n">math</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">)"</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">make_pair</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">vocab</span><span class="o">=</span><span class="mi">20</span><span class="p">):</span>
+    <span class="s">"""Annotators prefer the response with more token 7; ties carry no preference, so resample them."""</span>
+    <span class="k">while</span> <span class="bp">True</span><span class="p">:</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">vocab</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">length</span><span class="p">))</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">a</span> <span class="o">==</span> <span class="mi">7</span><span class="p">).</span><span class="nb">sum</span><span class="p">()</span> <span class="o">!=</span> <span class="p">(</span><span class="n">b</span> <span class="o">==</span> <span class="mi">7</span><span class="p">).</span><span class="nb">sum</span><span class="p">():</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="k">if</span> <span class="p">(</span><span class="n">a</span> <span class="o">==</span> <span class="mi">7</span><span class="p">).</span><span class="nb">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="p">(</span><span class="n">b</span> <span class="o">==</span> <span class="mi">7</span><span class="p">).</span><span class="nb">sum</span><span class="p">()</span> <span class="k">else</span> <span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">reward_model</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">reward_model</span><span class="p">.</span><span class="n">lm_head</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>                    <span class="c1"># swap the vocabulary head for a scalar head
+</span>
+<span class="k">def</span> <span class="nf">reward</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">mask</span><span class="p">):</span>                                     <span class="c1"># (B, T), (B, T) -&gt; (B,)
+</span>    <span class="n">last</span> <span class="o">=</span> <span class="n">mask</span><span class="p">.</span><span class="nb">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>                             <span class="c1"># last real token (right padding)
+</span>    <span class="k">return</span> <span class="n">reward_model</span><span class="p">(</span><span class="n">ids</span><span class="p">)[</span><span class="n">torch</span><span class="p">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)),</span> <span class="n">last</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+
+<span class="n">chosen</span><span class="p">,</span> <span class="n">rejected</span> <span class="o">=</span> <span class="nb">map</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">stack</span><span class="p">,</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="p">[</span><span class="n">make_pair</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">512</span><span class="p">)]))</span>
+<span class="n">mask</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">chosen</span><span class="p">)</span>
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">reward_model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">3e-3</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">30</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">384</span><span class="p">,</span> <span class="mi">32</span><span class="p">):</span>                            <span class="c1"># first 384 pairs train, last 128 are held out
+</span>        <span class="n">loss</span> <span class="o">=</span> <span class="n">bradley_terry_loss</span><span class="p">(</span><span class="n">reward</span><span class="p">(</span><span class="n">chosen</span><span class="p">[</span><span class="n">s</span><span class="p">:</span><span class="n">s</span><span class="o">+</span><span class="mi">32</span><span class="p">],</span> <span class="n">mask</span><span class="p">[</span><span class="n">s</span><span class="p">:</span><span class="n">s</span><span class="o">+</span><span class="mi">32</span><span class="p">]),</span> <span class="n">reward</span><span class="p">(</span><span class="n">rejected</span><span class="p">[</span><span class="n">s</span><span class="p">:</span><span class="n">s</span><span class="o">+</span><span class="mi">32</span><span class="p">],</span> <span class="n">mask</span><span class="p">[</span><span class="n">s</span><span class="p">:</span><span class="n">s</span><span class="o">+</span><span class="mi">32</span><span class="p">]))</span>
+        <span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">();</span> <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">();</span> <span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">epoch</span> <span class="o">%</span> <span class="mi">10</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">epoch</span> <span class="o">==</span> <span class="mi">29</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">():</span>
+            <span class="n">held_out</span> <span class="o">=</span> <span class="p">(</span><span class="n">reward</span><span class="p">(</span><span class="n">chosen</span><span class="p">[</span><span class="mi">384</span><span class="p">:],</span> <span class="n">mask</span><span class="p">[</span><span class="mi">384</span><span class="p">:])</span> <span class="o">&gt;</span> <span class="n">reward</span><span class="p">(</span><span class="n">rejected</span><span class="p">[</span><span class="mi">384</span><span class="p">:],</span> <span class="n">mask</span><span class="p">[</span><span class="mi">384</span><span class="p">:])).</span><span class="nb">float</span><span class="p">().</span><span class="n">mean</span><span class="p">()</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"epoch </span><span class="si">{</span><span class="n">epoch</span><span class="si">:</span><span class="mi">2</span><span class="n">d</span><span class="si">}</span><span class="s">  loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">  held-out pairwise accuracy </span><span class="si">{</span><span class="n">held_out</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">loss when rewards tie: 0.6931  (ln 2 = 0.6931)
+epoch  0  loss 0.573  held-out pairwise accuracy 0.76
+epoch 10  loss 0.002  held-out pairwise accuracy 0.99
+epoch 20  loss 0.001  held-out pairwise accuracy 0.99
+epoch 29  loss 0.000  held-out pairwise accuracy 0.99
+</code></pre>
+
+<p>The metric to watch is <em>pairwise accuracy</em> on held-out pairs, the fraction in which the chosen response scores higher. Our toy rule is noiseless, so it reaches 0.99; on real data it is much lower, because human preferences are noisy. In the InstructGPT work (Ouyang et al., 2022), labelers agreed with each other only about 73% of the time, which roughly caps the accuracy any reward model can reach on such data. Use <code>F.logsigmoid</code> rather than <code>torch.log(torch.sigmoid(...))</code>: for a large negative difference, the sigmoid underflows to 0 and the log becomes <code>-inf</code>.</p>
+
+<blockquote>
+  <p><strong>Note:</strong> <code>mask.sum(dim=1) - 1</code> finds the last real token only with right padding. With left padding, which batched generation often uses, the last real token is always at position <code>T - 1</code>, and this formula would point at the wrong place.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> An earlier version of this toy kept tied pairs, labeled the first response as chosen, and reached 1.00 pairwise accuracy on the training pairs but 0.70 held out. What happened? Ties were 43% of the pairs and their labels were coin flips, so the model memorized noise; a perfect training accuracy on preference data is a reason to check for duplicates, ties, and leakage, not a reason to celebrate.</p>
+
+<h2 id="direct-preference-optimization">Direct Preference Optimization</h2>
+
+<p><strong>Follow-up:</strong> Can you skip the reward model entirely? Show me the DPO loss from a policy and a frozen reference, with <code>-100</code> on prompt labels.</p>
+
+<p><em>DPO</em> does, along with the RL loop (Rafailov et al., 2023). It trains the policy $\pi_\theta$ directly on preference pairs, using a frozen copy of the starting model as the reference $\pi_{\text{ref}}$:</p>
+
+\[\mathcal{L}_{\text{DPO}} = -\mathbb{E}\left[\log \sigma\left(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right]\]
+
+<p>Each log-ratio measures how much the policy has raised or lowered a response’s probability relative to where it started; $\beta$ times that log-ratio acts as an implicit reward. The loss is the Bradley-Terry loss on those implicit rewards: raise the chosen response’s log-ratio more than the rejected one’s. Because the policy starts as an exact copy of the reference, both log-ratios begin at zero and the initial loss is exactly $\ln 2$.</p>
+
+<p>The quantity $\log \pi(y \mid x)$ is the sum of the log-probabilities of the response tokens. Computing it is where the bug in many hand-written versions lives: labels use <code>-100</code> to mark prompt positions, and <code>gather</code> cannot index with <code>-100</code>, so those positions must be replaced with a valid index <em>before</em> gathering and then masked out.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">sequence_log_prob</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">input_ids</span><span class="p">,</span> <span class="n">labels</span><span class="p">):</span>
+    <span class="s">"""Sum of log p(label_t | tokens before t) over positions whose label is not -100.
+    Uses the same convention as Part 4: labels[t] is the target for input_ids[t]."""</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">input_ids</span><span class="p">)</span>                                  <span class="c1"># (B, T, V)
+</span>    <span class="n">log_probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">log_softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">scored</span> <span class="o">=</span> <span class="n">labels</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">100</span>                                    <span class="c1"># (B, T) bool
+</span>    <span class="n">safe_labels</span> <span class="o">=</span> <span class="n">labels</span><span class="p">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">scored</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>               <span class="c1"># gather cannot index with -100
+</span>    <span class="n">token_log_probs</span> <span class="o">=</span> <span class="n">log_probs</span><span class="p">.</span><span class="n">gather</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">safe_labels</span><span class="p">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)).</span><span class="n">squeeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># (B, T)
+</span>    <span class="k">return</span> <span class="p">(</span><span class="n">token_log_probs</span> <span class="o">*</span> <span class="n">scored</span><span class="p">).</span><span class="nb">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>              <span class="c1"># (B,)
+</span>
+<span class="k">def</span> <span class="nf">dpo_loss</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">chosen_ids</span><span class="p">,</span> <span class="n">chosen_labels</span><span class="p">,</span> <span class="n">rejected_ids</span><span class="p">,</span> <span class="n">rejected_labels</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.1</span><span class="p">):</span>
+    <span class="n">policy_chosen</span> <span class="o">=</span> <span class="n">sequence_log_prob</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">chosen_ids</span><span class="p">,</span> <span class="n">chosen_labels</span><span class="p">)</span>
+    <span class="n">policy_rejected</span> <span class="o">=</span> <span class="n">sequence_log_prob</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">rejected_ids</span><span class="p">,</span> <span class="n">rejected_labels</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">():</span>                                      <span class="c1"># the reference is frozen
+</span>        <span class="n">ref_chosen</span> <span class="o">=</span> <span class="n">sequence_log_prob</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">chosen_ids</span><span class="p">,</span> <span class="n">chosen_labels</span><span class="p">)</span>
+        <span class="n">ref_rejected</span> <span class="o">=</span> <span class="n">sequence_log_prob</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">rejected_ids</span><span class="p">,</span> <span class="n">rejected_labels</span><span class="p">)</span>
+    <span class="n">chosen_margin</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="p">(</span><span class="n">policy_chosen</span> <span class="o">-</span> <span class="n">ref_chosen</span><span class="p">)</span>        <span class="c1"># implicit reward of y_w
+</span>    <span class="n">rejected_margin</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="p">(</span><span class="n">policy_rejected</span> <span class="o">-</span> <span class="n">ref_rejected</span><span class="p">)</span>  <span class="c1"># implicit reward of y_l
+</span>    <span class="n">loss</span> <span class="o">=</span> <span class="o">-</span><span class="n">F</span><span class="p">.</span><span class="n">logsigmoid</span><span class="p">(</span><span class="n">chosen_margin</span> <span class="o">-</span> <span class="n">rejected_margin</span><span class="p">).</span><span class="n">mean</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">loss</span><span class="p">,</span> <span class="n">chosen_margin</span><span class="p">.</span><span class="n">detach</span><span class="p">(),</span> <span class="n">rejected_margin</span><span class="p">.</span><span class="n">detach</span><span class="p">()</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">policy</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">reference</span> <span class="o">=</span> <span class="n">copy</span><span class="p">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">policy</span><span class="p">).</span><span class="nb">eval</span><span class="p">()</span>
+
+<span class="k">def</span> <span class="nf">toy_preference_batch</span><span class="p">(</span><span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">prompt_len</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">response_len</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
+    <span class="n">prompt</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">prompt_len</span><span class="p">))</span>
+    <span class="n">seqs</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>                                         <span class="c1"># chosen, then rejected
+</span>        <span class="n">response</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">response_len</span><span class="p">))</span>
+        <span class="n">full</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">prompt</span><span class="p">,</span> <span class="n">response</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>            <span class="c1"># (B, prompt_len + response_len)
+</span>        <span class="n">ids</span><span class="p">,</span> <span class="n">lab</span> <span class="o">=</span> <span class="n">full</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">full</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:].</span><span class="n">clone</span><span class="p">()</span>
+        <span class="n">lab</span><span class="p">[:,</span> <span class="p">:</span> <span class="n">prompt_len</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span>                        <span class="c1"># do not score prompt tokens
+</span>        <span class="n">seqs</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span>
+        <span class="n">labels</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">lab</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">seqs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">labels</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">seqs</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">labels</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="n">batch</span> <span class="o">=</span> <span class="n">toy_preference_batch</span><span class="p">()</span>
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">policy</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
+    <span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+    <span class="n">loss</span><span class="p">,</span> <span class="n">chosen_margin</span><span class="p">,</span> <span class="n">rejected_margin</span> <span class="o">=</span> <span class="n">dpo_loss</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="o">*</span><span class="n">batch</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"initial DPO loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s"> (ln 2 = </span><span class="si">{</span><span class="n">math</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">)"</span><span class="p">)</span>
+    <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+    <span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"after 20 steps: loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">, "</span>
+      <span class="sa">f</span><span class="s">"chosen margin </span><span class="si">{</span><span class="n">chosen_margin</span><span class="p">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="o">+</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">, rejected margin </span><span class="si">{</span><span class="n">rejected_margin</span><span class="p">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="o">+</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">initial DPO loss 0.6931 (ln 2 = 0.6931)
+after 20 steps: loss 0.0198, chosen margin +1.935, rejected margin -1.981
+</code></pre>
+
+<p>The initial loss is exactly $\ln 2$, which makes a good unit test for any DPO implementation. After training, the chosen implicit reward has risen and the rejected one has fallen by a similar amount. Real DPO runs often see <em>both</em> log-ratios decrease, with the rejected one falling faster; the loss only cares about the gap, so monitor the two margins separately, as this code returns them. The <code>deepcopy</code> gives the reference its own weights, and <code>torch.no_grad()</code> keeps autograd from storing its activations.</p>
+
+<p><strong>Follow-up:</strong> Your first-step DPO loss is 0.74, not 0.693. What do you check? Question 2 below answers it.</p>
+
+<h2 id="ppos-clipped-objective-the-kl-penalty-and-grpo-advantages">PPO’s Clipped Objective, the KL Penalty, and GRPO Advantages</h2>
+
+<p>In RLHF with PPO, the policy samples responses, a reward model scores them, and each token gets an <em>advantage</em> $A_t$: how much better that token’s outcome was than expected. <em>Proximal Policy Optimization</em> (PPO; Schulman et al., 2017) then increases the probability of positive-advantage tokens and decreases it for negative ones, but limits how far one update can move the policy. With the probability ratio $\rho_t = \pi_\theta(a_t \mid s_t) / \pi_{\text{old}}(a_t \mid s_t)$ between the current policy and the one that generated the samples, the objective is</p>
+
+\[\mathcal{L}_{\text{PPO}} = -\mathbb{E}_t\left[\min\left(\rho_t A_t,\ \text{clip}(\rho_t, 1 - \epsilon, 1 + \epsilon)\, A_t\right)\right]\]
+
+<p>where $\epsilon$ is the clip range, typically 0.2. In words: once a good token’s ratio has risen past $1 + \epsilon$, or a bad token’s ratio has fallen below $1 - \epsilon$, the objective stops rewarding further movement, and the gradient for that token becomes zero.</p>
+
+<p><strong>Interview question:</strong> How do you write PPO’s clipped surrogate loss, and how do you show which tokens get zero gradient?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">ppo_clip_loss</span><span class="p">(</span><span class="n">new_log_probs</span><span class="p">,</span> <span class="n">old_log_probs</span><span class="p">,</span> <span class="n">advantages</span><span class="p">,</span> <span class="n">clip_eps</span><span class="o">=</span><span class="mf">0.2</span><span class="p">):</span>
+    <span class="n">ratio</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">exp</span><span class="p">(</span><span class="n">new_log_probs</span> <span class="o">-</span> <span class="n">old_log_probs</span><span class="p">)</span>           <span class="c1"># pi_new / pi_old per token
+</span>    <span class="n">unclipped</span> <span class="o">=</span> <span class="n">ratio</span> <span class="o">*</span> <span class="n">advantages</span>
+    <span class="n">clipped</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">clamp</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">clip_eps</span><span class="p">,</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">clip_eps</span><span class="p">)</span> <span class="o">*</span> <span class="n">advantages</span>
+    <span class="k">return</span> <span class="o">-</span><span class="n">torch</span><span class="p">.</span><span class="nb">min</span><span class="p">(</span><span class="n">unclipped</span><span class="p">,</span> <span class="n">clipped</span><span class="p">).</span><span class="n">mean</span><span class="p">()</span>               <span class="c1"># negate: optimizers minimize
+</span>
+<span class="n">old_log_probs</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">]))</span>
+<span class="n">new_probs</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.55</span><span class="p">,</span> <span class="mf">0.70</span><span class="p">,</span> <span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.30</span><span class="p">],</span> <span class="n">requires_grad</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="n">advantages</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">])</span>
+
+<span class="n">loss</span> <span class="o">=</span> <span class="n">ppo_clip_loss</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="n">new_probs</span><span class="p">),</span> <span class="n">old_log_probs</span><span class="p">,</span> <span class="n">advantages</span><span class="p">)</span>
+<span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">g</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">((</span><span class="n">new_probs</span> <span class="o">/</span> <span class="mf">0.5</span><span class="p">).</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">advantages</span><span class="p">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">new_probs</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">tolist</span><span class="p">()):</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"ratio </span><span class="si">{</span><span class="n">r</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">  advantage </span><span class="si">{</span><span class="n">a</span><span class="si">:</span><span class="o">+</span><span class="p">.</span><span class="mi">0</span><span class="n">f</span><span class="si">}</span><span class="s">  gradient </span><span class="si">{</span><span class="n">g</span><span class="si">:</span><span class="o">+</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">ratio 1.10  advantage +1  gradient -0.500
+ratio 1.40  advantage +1  gradient +0.000
+ratio 0.90  advantage -1  gradient +0.500
+ratio 0.60  advantage -1  gradient +0.000
+</code></pre>
+
+<p>Read the gradient column as the direction gradient descent will move each probability (it moves against the sign). The good token at ratio 1.10 is still inside the clip range, so its probability will keep rising; the one at 1.40 has gone past 1.2 and gets no gradient. The bad tokens mirror this: 0.90 keeps falling, 0.60 is already below 0.8 and is left alone.</p>
+
+<p><strong>Follow-up:</strong> Why is the clipping one-sided (Question 4 below), and where is the KL penalty to the reference model in this loss?</p>
+
+<p>It isn’t there yet. Chapter 11’s RLHF objective maximizes reward minus $\beta \cdot \text{KL}(\pi_\theta \parallel \pi_{\text{SFT}})$, so the policy stays close to the SFT model and cannot exploit the reward model’s blind spots. <a href="pytorch-math.html">Part 2</a> computed KL exactly over a full distribution; during RL we only have the sampled tokens, so we use the per-token estimator $e^{u} - u - 1$ with $u = \log \pi_{\text{ref}} - \log \pi_\theta$, which is never negative and is zero only where the two models agree. GRPO adds it to the loss directly (Shao et al., 2024); InstructGPT-style PPO instead subtracts the simpler per-token log-ratio $\beta(\log \pi_\theta - \log \pi_{\text{ref}})$ from the reward, which has the same expectation but can be negative on individual tokens.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">ref_log_probs</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.50</span><span class="p">,</span> <span class="mf">0.60</span><span class="p">,</span> <span class="mf">0.40</span><span class="p">,</span> <span class="mf">0.50</span><span class="p">]))</span>    <span class="c1"># frozen SFT model on the same tokens
+</span><span class="n">log_ratio</span> <span class="o">=</span> <span class="n">ref_log_probs</span> <span class="o">-</span> <span class="n">torch</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="n">new_probs</span><span class="p">)</span>                     <span class="c1"># u = log pi_ref - log pi_theta
+</span><span class="n">kl</span> <span class="o">=</span> <span class="p">(</span><span class="n">log_ratio</span><span class="p">.</span><span class="n">exp</span><span class="p">()</span> <span class="o">-</span> <span class="n">log_ratio</span> <span class="o">-</span> <span class="mi">1</span><span class="p">).</span><span class="n">mean</span><span class="p">()</span>                         <span class="c1"># per-token estimate, always &gt;= 0
+</span><span class="n">beta</span> <span class="o">=</span> <span class="mf">0.1</span>
+<span class="n">new_probs</span><span class="p">.</span><span class="n">grad</span> <span class="o">=</span> <span class="bp">None</span>                                                 <span class="c1"># clear the PPO-only gradient
+</span><span class="n">total_loss</span> <span class="o">=</span> <span class="n">ppo_clip_loss</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="n">new_probs</span><span class="p">),</span> <span class="n">old_log_probs</span><span class="p">,</span> <span class="n">advantages</span><span class="p">)</span> <span class="o">+</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">kl</span>   <span class="c1"># one fresh graph
+</span><span class="n">total_loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>                                                 <span class="c1"># the loss a training step minimizes
+</span><span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"PPO loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">  KL estimate </span><span class="si">{</span><span class="n">kl</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">  total </span><span class="si">{</span><span class="n">total_loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">PPO loss -0.1500  KL estimate 0.0446  total -0.1455
+</code></pre>
+
+<p>The KL term grows as the policy’s probabilities move away from the reference’s, and $\beta$ (0.1–0.5 in Chapter 11) sets the price of that movement. The fourth token, which the policy pushed from 0.50 to 0.30 while the reference stayed at 0.50, contributes the most. The PPO term is rebuilt inside <code>total_loss</code> on purpose: the first <code>backward()</code> freed the graph behind <code>loss</code>, so calling <code>backward()</code> on <code>loss + beta * kl</code> would raise an error.</p>
+
+<p><strong>Follow-up:</strong> PPO needs a critic to estimate advantages. How does GRPO get them without one?</p>
+
+<p><em>Group Relative Policy Optimization</em> (GRPO; Shao et al., 2024), used for the reasoning models in Chapter 12, samples a group of answers to the same prompt, scores each one (here, 1 for a correct final answer), and uses the reward standardized within the group as every token’s advantage:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">group_rewards</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>   <span class="c1"># 8 answers, 3 correct
+</span><span class="n">group_advantages</span> <span class="o">=</span> <span class="p">(</span><span class="n">group_rewards</span> <span class="o">-</span> <span class="n">group_rewards</span><span class="p">.</span><span class="n">mean</span><span class="p">())</span> <span class="o">/</span> <span class="p">(</span><span class="n">group_rewards</span><span class="p">.</span><span class="n">std</span><span class="p">()</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"GRPO advantages:"</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">group_advantages</span><span class="p">.</span><span class="n">tolist</span><span class="p">()])</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">GRPO advantages: [1.21, -0.72, -0.72, 1.21, 1.21, -0.72, -0.72, -0.72]
+</code></pre>
+
+<p>Correct answers get a positive advantage and wrong ones a negative advantage, with no value network to train. The <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch12_reasoning_models.ipynb">Chapter 12 notebook</a> takes this further: a verifiable reward, a full GRPO training run with the clipped loss and KL penalty, and variants such as RLOO and Dr. GRPO.</p>
+
+<p><strong>Follow-up:</strong> What happens when all 8 answers are correct? Every reward equals the mean, so all advantages are zero and the group contributes no learning signal.</p>
+
+<h2 id="embeddings-for-retrieval">Embeddings for Retrieval</h2>
+
+<p>The rest of the page leaves alignment for the two other places where a short PyTorch function decides the outcome: turning text into vectors for retrieval, and scoring outputs for evaluation. RAG (Chapter 4) retrieves documents by comparing embedding vectors. An encoder produces one vector per token, and the simplest way to get one vector per text is <em>mean pooling</em>: average the token vectors. The catch is padding. In a padded batch, a short text has junk vectors at the padded positions, and including them in the average changes its embedding depending on what else is in the batch.</p>
+
+<p><strong>Interview question:</strong> How do you mean-pool token embeddings so a text gets the same vector whether or not it was padded inside a batch?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">mean_pool</span><span class="p">(</span><span class="n">token_embeddings</span><span class="p">,</span> <span class="n">attention_mask</span><span class="p">):</span>
+    <span class="s">"""Average token vectors, ignoring padding. (B, T, d), (B, T) -&gt; (B, d)"""</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">attention_mask</span><span class="p">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">).</span><span class="nb">float</span><span class="p">()</span>                <span class="c1"># (B, T, 1)
+</span>    <span class="k">return</span> <span class="p">(</span><span class="n">token_embeddings</span> <span class="o">*</span> <span class="n">mask</span><span class="p">).</span><span class="nb">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">mask</span><span class="p">.</span><span class="nb">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">).</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">)</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">token_vectors</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+<span class="n">padded</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">token_vectors</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">8</span><span class="p">)],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># 2 junk padding positions
+</span><span class="n">pooled</span> <span class="o">=</span> <span class="n">mean_pool</span><span class="p">(</span><span class="n">token_vectors</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">pooled_padded</span> <span class="o">=</span> <span class="n">mean_pool</span><span class="p">(</span><span class="n">padded</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]))</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">pooled</span><span class="p">,</span> <span class="n">pooled_padded</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"padding-invariant mean pooling: ok"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">padding-invariant mean pooling: ok
+</code></pre>
+
+<p>Multiplying by the mask zeroes the padded vectors, and dividing by the mask’s sum counts only real tokens, so the junk at the two padded positions has no effect.</p>
+
+<p><strong>Follow-up:</strong> Mean pooling, the CLS token, or the last token: when would you use each? Use whatever the encoder was trained with: mean pooling for most sentence-embedding models, the first token for BERT-style classifiers, and the last token for decoder-only embedders, which only see the full text at the end. How do you store these vectors and search them? The next section answers it.</p>
+
+<h2 id="a-minimal-vector-store">A Minimal Vector Store</h2>
+
+<p>A vector store keeps unit-length document embeddings in a matrix. Searching is one matrix-vector product, which gives cosine similarities (Part 2 showed why), followed by a sort. To keep this page download-free, the “embedding model” here is a bag-of-words vector: word counts over the documents’ vocabulary, normalized to unit length. It retrieves by word overlap only, which is enough to show the mechanics.</p>
+
+<p><strong>Interview question:</strong> How would you build a minimal vector store that adds unit-normalized embeddings and returns the top-k documents by cosine similarity?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">re</span>
+
+<span class="n">documents</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s">"The transformer uses self-attention to weigh input tokens."</span><span class="p">,</span>
+    <span class="s">"Batch normalization normalizes across the batch dimension."</span><span class="p">,</span>
+    <span class="s">"LoRA adds low-rank matrices to frozen pretrained weights."</span><span class="p">,</span>
+    <span class="s">"The KV cache stores past keys and values to avoid recomputation."</span><span class="p">,</span>
+<span class="p">]</span>
+<span class="n">words</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">text</span><span class="p">:</span> <span class="n">re</span><span class="p">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s">"[a-z]+"</span><span class="p">,</span> <span class="n">text</span><span class="p">.</span><span class="n">lower</span><span class="p">())</span>
+<span class="n">vocabulary</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">w</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">documents</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">(</span><span class="n">doc</span><span class="p">)})</span>
+
+<span class="k">def</span> <span class="nf">bag_of_words_embed</span><span class="p">(</span><span class="n">texts</span><span class="p">):</span>
+    <span class="s">"""A stand-in embedding model: word counts over a fixed vocabulary, L2-normalized."""</span>
+    <span class="n">vectors</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">texts</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">vocabulary</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">texts</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">vocabulary</span><span class="p">:</span>
+                <span class="n">vectors</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="n">vocabulary</span><span class="p">.</span><span class="n">index</span><span class="p">(</span><span class="n">w</span><span class="p">)]</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">F</span><span class="p">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">vectors</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>                        <span class="c1"># (N, vocab) unit rows
+</span>
+<span class="k">class</span> <span class="nc">VectorStore</span><span class="p">:</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dim</span><span class="p">):</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">matrix</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">texts</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dim</span><span class="p">),</span> <span class="p">[]</span>
+
+    <span class="k">def</span> <span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">texts</span><span class="p">,</span> <span class="n">vectors</span><span class="p">):</span>                             <span class="c1"># vectors: (N, d), unit length
+</span>        <span class="bp">self</span><span class="p">.</span><span class="n">matrix</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="bp">self</span><span class="p">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">vectors</span><span class="p">])</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">texts</span><span class="p">.</span><span class="n">extend</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">search</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query_vector</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>                   <span class="c1"># query_vector: (d,)
+</span>        <span class="n">scores</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">matrix</span> <span class="o">@</span> <span class="n">query_vector</span>                    <span class="c1"># cosine, since rows are unit length
+</span>        <span class="n">order</span> <span class="o">=</span> <span class="n">scores</span><span class="p">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">descending</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">stable</span><span class="o">=</span><span class="bp">True</span><span class="p">)[:</span><span class="n">top_k</span><span class="p">]</span>   <span class="c1"># stable: ties keep insertion order
+</span>        <span class="k">return</span> <span class="p">[(</span><span class="bp">self</span><span class="p">.</span><span class="n">texts</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="nb">round</span><span class="p">(</span><span class="n">scores</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">item</span><span class="p">(),</span> <span class="mi">3</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">order</span><span class="p">.</span><span class="n">tolist</span><span class="p">()]</span>
+
+<span class="n">store</span> <span class="o">=</span> <span class="n">VectorStore</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">vocabulary</span><span class="p">))</span>
+<span class="n">store</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="n">bag_of_words_embed</span><span class="p">(</span><span class="n">documents</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">score</span> <span class="ow">in</span> <span class="n">store</span><span class="p">.</span><span class="n">search</span><span class="p">(</span><span class="n">bag_of_words_embed</span><span class="p">([</span><span class="s">"How does the KV cache avoid recomputation?"</span><span class="p">])[</span><span class="mi">0</span><span class="p">]):</span>
+    <span class="k">print</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">0.674 The KV cache stores past keys and values to avoid recomputation.
+0.149 The transformer uses self-attention to weigh input tokens.
+</code></pre>
+
+<p>The right document wins clearly. The runner-up shows the weakness of word overlap: it shares only the word “the” with the query, and it ties exactly with the batch-norm sentence; the stable sort keeps the earlier document first, so the output does not depend on how a particular build breaks ties. In a RAG system, the retrieved texts are then pasted into the prompt ahead of the question. At scale, the exact matrix product over every document is replaced by an approximate nearest-neighbor index, which Chapter 4 discusses, but the scoring rule stays the same.</p>
+
+<p><strong>Follow-up:</strong> How do you measure whether the retriever is any good?</p>
+
+<p>With a small labeled set of queries, each paired with the document that answers it. <em>Recall@k</em> is the fraction of queries whose right document appears in the top $k$. <em>Mean reciprocal rank</em> (MRR) averages $1/\text{rank}$ of the right document, so it rewards ranking it first rather than merely somewhere in the top $k$.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">queries</span> <span class="o">=</span> <span class="p">[</span><span class="s">"How does the KV cache avoid recomputation?"</span><span class="p">,</span> <span class="s">"How does self-attention weigh tokens?"</span><span class="p">,</span>
+           <span class="s">"What does batch normalization normalize across?"</span><span class="p">,</span> <span class="s">"How do adapters fine-tune a model cheaply?"</span><span class="p">]</span>
+<span class="n">relevant</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">3</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>                          <span class="c1"># index of the right document per query
+</span><span class="n">scores</span> <span class="o">=</span> <span class="n">bag_of_words_embed</span><span class="p">(</span><span class="n">queries</span><span class="p">)</span> <span class="o">@</span> <span class="n">store</span><span class="p">.</span><span class="n">matrix</span><span class="p">.</span><span class="n">T</span>          <span class="c1"># (n_queries, n_docs)
+</span><span class="n">order</span> <span class="o">=</span> <span class="n">scores</span><span class="p">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">descending</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">stable</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="n">rank</span> <span class="o">=</span> <span class="p">(</span><span class="n">order</span> <span class="o">==</span> <span class="n">relevant</span><span class="p">[:,</span> <span class="bp">None</span><span class="p">]).</span><span class="nb">float</span><span class="p">().</span><span class="n">argmax</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1.0</span>   <span class="c1"># 1 means ranked first
+</span><span class="n">rank</span><span class="p">[</span><span class="n">scores</span><span class="p">.</span><span class="nb">max</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">).</span><span class="n">values</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="s">"inf"</span><span class="p">)</span>                <span class="c1"># an all-zero query retrieved nothing
+</span><span class="k">print</span><span class="p">(</span><span class="s">"rank of the right document:"</span><span class="p">,</span> <span class="n">rank</span><span class="p">.</span><span class="n">tolist</span><span class="p">())</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"recall@</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s"> = </span><span class="si">{</span><span class="p">(</span><span class="n">rank</span> <span class="o">&lt;=</span> <span class="n">k</span><span class="p">).</span><span class="nb">float</span><span class="p">().</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"MRR = </span><span class="si">{</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">rank</span><span class="p">).</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">rank of the right document: [1.0, 1.0, 1.0, inf]
+recall@1 = 0.75
+recall@3 = 0.75
+MRR = 0.750
+</code></pre>
+
+<p>The first three queries share words with their documents and rank them first. The last one is a paraphrase: “adapters” and “cheaply” never appear in any document, so its bag-of-words vector is all zeros and every score is 0. Without the <code>float("inf")</code> line, the sort would still hand the LoRA document rank 3 by insertion order and give a retriever that found nothing full recall@3 credit; counting all-zero queries as misses is the honest choice. That one miss costs a quarter of recall at every k, which is exactly the failure a learned embedding model fixes by mapping meaning, not spelling, to nearby vectors.</p>
+
+<p><strong>Follow-up:</strong> How would you swap in a pretrained sentence encoder without touching the store?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Optional: needs `pip install transformers` and downloads a small sentence-embedding model
+</span><span class="kn">from</span> <span class="nn">transformers</span> <span class="kn">import</span> <span class="n">AutoModel</span><span class="p">,</span> <span class="n">AutoTokenizer</span>
+
+<span class="n">name</span> <span class="o">=</span> <span class="s">"sentence-transformers/all-MiniLM-L6-v2"</span>
+<span class="n">embed_tokenizer</span><span class="p">,</span> <span class="n">embed_model</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="p">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">AutoModel</span><span class="p">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">name</span><span class="p">).</span><span class="nb">eval</span><span class="p">()</span>
+
+<span class="o">@</span><span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span> <span class="nf">embed</span><span class="p">(</span><span class="n">texts</span><span class="p">):</span>
+    <span class="n">encoded</span> <span class="o">=</span> <span class="n">embed_tokenizer</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">truncation</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s">"pt"</span><span class="p">)</span>
+    <span class="n">hidden</span> <span class="o">=</span> <span class="n">embed_model</span><span class="p">(</span><span class="o">**</span><span class="n">encoded</span><span class="p">).</span><span class="n">last_hidden_state</span>        <span class="c1"># (B, T, 384)
+</span>    <span class="k">return</span> <span class="n">F</span><span class="p">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">mean_pool</span><span class="p">(</span><span class="n">hidden</span><span class="p">,</span> <span class="n">encoded</span><span class="p">[</span><span class="s">"attention_mask"</span><span class="p">]),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="n">store</span> <span class="o">=</span> <span class="n">VectorStore</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">384</span><span class="p">)</span>
+<span class="n">store</span><span class="p">.</span><span class="n">add</span><span class="p">(</span><span class="n">documents</span><span class="p">,</span> <span class="n">embed</span><span class="p">(</span><span class="n">documents</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="n">store</span><span class="p">.</span><span class="n">search</span><span class="p">(</span><span class="n">embed</span><span class="p">([</span><span class="s">"How do adapters fine-tune a model cheaply?"</span><span class="p">])[</span><span class="mi">0</span><span class="p">],</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</code></pre></div></div>
+
+<p>The encoder reuses <code>mean_pool</code>, and the store only needs the new dimension.</p>
+
+<p><strong>Follow-up:</strong> How would you fine-tune that encoder on your own query–document pairs? The next section answers it.</p>
+
+<h2 id="training-embeddings-with-a-contrastive-loss">Training Embeddings with a Contrastive Loss</h2>
+
+<p>Sentence-embedding models, popularized by Sentence-BERT (Reimers and Gurevych, 2019), are trained so that a query lands near its matching document and far from others. The standard loss for retrieval embeddings today is <em>InfoNCE</em> (van den Oord et al., 2018) with <em>in-batch negatives</em>: in a batch of $B$ (query, document) pairs, each query’s own document is the positive, and the other $B - 1$ documents serve as negatives for free. With unit vectors $q_i$ and $d_j$ and a temperature $\tau$,</p>
+
+\[\mathcal{L} = -\frac{1}{B} \sum_{i=1}^{B} \log \frac{\exp(q_i \cdot d_i / \tau)}{\sum_{j=1}^{B} \exp(q_i \cdot d_j / \tau)}\]
+
+<p>In words, it is cross-entropy over a $B \times B$ similarity matrix where the correct “class” for row $i$ is column $i$, which is how the code computes it.</p>
+
+<p><strong>Interview question:</strong> How do you write the InfoNCE loss with in-batch negatives? What value should it take for random, unrelated embeddings?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">info_nce</span><span class="p">(</span><span class="n">query_vecs</span><span class="p">,</span> <span class="n">doc_vecs</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.05</span><span class="p">):</span>
+    <span class="s">"""In-batch contrastive loss: row i's positive is doc i; every other doc is a negative."""</span>
+    <span class="n">query_vecs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">query_vecs</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">doc_vecs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">doc_vecs</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">query_vecs</span> <span class="o">@</span> <span class="n">doc_vecs</span><span class="p">.</span><span class="n">T</span> <span class="o">/</span> <span class="n">temperature</span>             <span class="c1"># (B, B) cosine / temperature
+</span>    <span class="n">labels</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">query_vecs</span><span class="p">))</span>                     <span class="c1"># the diagonal is correct
+</span>    <span class="k">return</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">batch_size</span><span class="p">,</span> <span class="n">dim</span> <span class="o">=</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">64</span>
+<span class="n">queries</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">dim</span><span class="p">)</span>
+<span class="n">unrelated_docs</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">dim</span><span class="p">)</span>
+<span class="n">matching_docs</span> <span class="o">=</span> <span class="n">queries</span> <span class="o">+</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">dim</span><span class="p">)</span>   <span class="c1"># noisy copies of the queries
+</span><span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"ln(batch_size) = </span><span class="si">{</span><span class="n">math</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="n">batch_size</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">temperature</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">):</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"temperature </span><span class="si">{</span><span class="n">temperature</span><span class="si">}</span><span class="s">: unrelated </span><span class="si">{</span><span class="n">info_nce</span><span class="p">(</span><span class="n">queries</span><span class="p">,</span> <span class="n">unrelated_docs</span><span class="p">,</span> <span class="n">temperature</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">, "</span>
+          <span class="sa">f</span><span class="s">"matching </span><span class="si">{</span><span class="n">info_nce</span><span class="p">(</span><span class="n">queries</span><span class="p">,</span> <span class="n">matching_docs</span><span class="p">,</span> <span class="n">temperature</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">ln(batch_size) = 3.466
+temperature 1.0: unrelated 3.450, matching 2.805
+temperature 0.05: unrelated 5.693, matching 0.002
+</code></pre>
+
+<p>With unrelated pairs and temperature 1, the loss sits at $\ln B$, the value for a uniform guess among 32 documents. Lowering the temperature to 0.05 sharpens the softmax, so the matching pairs reach a loss near zero, but it also magnifies random similarity noise, so the unrelated pairs score <em>worse</em> than chance.</p>
+
+<p><strong>Follow-up:</strong> What does the temperature control, and why do larger batches help? Question 5 below answers it.</p>
+
+<h2 id="perplexity-on-a-corpus">Perplexity on a Corpus</h2>
+
+<p>Part 2 defined perplexity as the exponential of the average per-token cross-entropy. Computing it over a dataset has one trap: the average must be over <em>tokens</em>, not over batches. Sum the loss with <code>reduction="sum"</code>, count the scored tokens, and divide once at the end.</p>
+
+<p><strong>Interview question:</strong> How do you measure perplexity on a held-out set whose batches contain different numbers of real tokens?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">@</span><span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span> <span class="nf">corpus_perplexity</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">batches</span><span class="p">):</span>
+    <span class="s">"""exp(total negative log-likelihood / total scored tokens), skipping labels == -100."""</span>
+    <span class="n">total_nll</span><span class="p">,</span> <span class="n">total_tokens</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">input_ids</span><span class="p">,</span> <span class="n">labels</span> <span class="ow">in</span> <span class="n">batches</span><span class="p">:</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">input_ids</span><span class="p">)</span>
+        <span class="n">total_nll</span> <span class="o">+=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">logits</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)),</span> <span class="n">labels</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+                                     <span class="n">ignore_index</span><span class="o">=-</span><span class="mi">100</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s">"sum"</span><span class="p">).</span><span class="n">item</span><span class="p">()</span>
+        <span class="n">total_tokens</span> <span class="o">+=</span> <span class="p">(</span><span class="n">labels</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">100</span><span class="p">).</span><span class="nb">sum</span><span class="p">().</span><span class="n">item</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">math</span><span class="p">.</span><span class="n">exp</span><span class="p">(</span><span class="n">total_nll</span> <span class="o">/</span> <span class="n">total_tokens</span><span class="p">)</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">).</span><span class="nb">eval</span><span class="p">()</span>
+<span class="n">batches</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">n_real</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">5</span><span class="p">):</span>                                         <span class="c1"># a long batch and a short, padded batch
+</span>    <span class="n">ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">31</span><span class="p">))</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">ids</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:].</span><span class="n">clone</span><span class="p">()</span>
+    <span class="n">labels</span><span class="p">[:,</span> <span class="n">n_real</span><span class="p">:]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span>
+    <span class="n">batches</span><span class="p">.</span><span class="n">append</span><span class="p">((</span><span class="n">ids</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">labels</span><span class="p">))</span>
+
+<span class="n">ppl</span> <span class="o">=</span> <span class="n">corpus_perplexity</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">batches</span><span class="p">)</span>
+<span class="n">naive</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">corpus_perplexity</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="p">[</span><span class="n">b</span><span class="p">])</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">batches</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">batches</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"token-weighted perplexity </span><span class="si">{</span><span class="n">ppl</span><span class="si">:</span><span class="p">.</span><span class="mi">1</span><span class="n">f</span><span class="si">}</span><span class="s">   average of per-batch perplexities </span><span class="si">{</span><span class="n">naive</span><span class="si">:</span><span class="p">.</span><span class="mi">1</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">token-weighted perplexity 1133.0   average of per-batch perplexities 1295.0
+</code></pre>
+
+<p>The untrained model is near the vocabulary size of 1,000, as expected. The two methods disagree by about 14% even on this tiny example, because the naive average gives the 10-token batch as much weight as the 60-token one. Chapter 5 adds the bigger caveat: perplexity is an intrinsic metric and says little about whether a deployed model is useful.</p>
+
+<p><strong>Follow-up:</strong> Can you compare perplexities between two models with different tokenizers? Question 6 below answers it.</p>
+
+<h2 id="bleu">BLEU</h2>
+
+<p><em>BLEU</em> (Papineni et al., 2002) scores generated text against a reference by n-gram overlap. For each $n$ from 1 to 4, it computes a <em>clipped precision</em> $p_n$: the fraction of the candidate’s n-grams that appear in the reference, where each n-gram is credited at most as many times as it occurs in the reference. It combines them with a geometric mean and multiplies by a <em>brevity penalty</em> $\text{BP}$ that punishes candidates shorter than the reference:</p>
+
+\[\text{BLEU} = \text{BP} \cdot \exp\left(\frac{1}{4} \sum_{n=1}^{4} \log p_n\right), \qquad \text{BP} = \begin{cases} 1 &amp; c &gt; r \\ e^{1 - r/c} &amp; c \le r \end{cases}\]
+
+<p>where $c$ and $r$ are the candidate and reference lengths in tokens.</p>
+
+<p><strong>Interview question:</strong> How would you compute sentence-level BLEU from scratch, with clipped n-gram precision and the brevity penalty?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+
+<span class="k">def</span> <span class="nf">ngrams</span><span class="p">(</span><span class="n">tokens</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">Counter</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">tokens</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">n</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span> <span class="o">-</span> <span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+
+<span class="k">def</span> <span class="nf">sentence_bleu</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">candidate</span><span class="p">,</span> <span class="n">max_n</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+    <span class="s">"""BLEU for one candidate and one reference (no smoothing)."""</span>
+    <span class="n">precisions</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">cand</span><span class="p">,</span> <span class="n">ref</span> <span class="o">=</span> <span class="n">ngrams</span><span class="p">(</span><span class="n">candidate</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">ngrams</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+        <span class="n">clipped</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">ref</span><span class="p">[</span><span class="n">g</span><span class="p">])</span> <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">cand</span><span class="p">.</span><span class="n">items</span><span class="p">())</span>   <span class="c1"># clip by reference counts
+</span>        <span class="n">precisions</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">clipped</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">cand</span><span class="p">.</span><span class="n">values</span><span class="p">())))</span>
+    <span class="k">if</span> <span class="nb">min</span><span class="p">(</span><span class="n">precisions</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">precisions</span>
+    <span class="n">geo_mean</span> <span class="o">=</span> <span class="n">math</span><span class="p">.</span><span class="n">exp</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">math</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">precisions</span><span class="p">)</span> <span class="o">/</span> <span class="n">max_n</span><span class="p">)</span>
+    <span class="n">c</span><span class="p">,</span> <span class="n">r</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidate</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span>
+    <span class="n">brevity_penalty</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">c</span> <span class="o">&gt;</span> <span class="n">r</span> <span class="k">else</span> <span class="n">math</span><span class="p">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span> <span class="o">/</span> <span class="n">c</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">brevity_penalty</span> <span class="o">*</span> <span class="n">geo_mean</span><span class="p">,</span> <span class="n">precisions</span>
+
+<span class="n">reference</span> <span class="o">=</span> <span class="s">"the cat sat on the mat"</span><span class="p">.</span><span class="n">split</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">[</span><span class="s">"the cat sat on the mat"</span><span class="p">,</span> <span class="s">"the cat sat on a mat"</span><span class="p">,</span> <span class="s">"the cat sat on the"</span><span class="p">,</span> <span class="s">"the the the the"</span><span class="p">]:</span>
+    <span class="n">score</span><span class="p">,</span> <span class="n">precisions</span> <span class="o">=</span> <span class="n">sentence_bleu</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">candidate</span><span class="p">.</span><span class="n">split</span><span class="p">())</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"</span><span class="si">{</span><span class="n">candidate</span><span class="si">!r:</span><span class="mi">26</span><span class="si">}</span><span class="s"> BLEU=</span><span class="si">{</span><span class="n">score</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">  p1..p4=</span><span class="si">{</span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">precisions</span><span class="p">]</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="n">score</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">sentence_bleu</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="s">"the cat sat on the"</span><span class="p">.</span><span class="n">split</span><span class="p">())</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">score</span> <span class="o">-</span> <span class="n">math</span><span class="p">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mi">6</span> <span class="o">/</span> <span class="mi">5</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mf">1e-9</span>                 <span class="c1"># all precisions are 1, so BLEU = BP
+</span></code></pre></div></div>
+
+<pre><code class="language-text">'the cat sat on the mat'   BLEU=1.000  p1..p4=[1.0, 1.0, 1.0, 1.0]
+'the cat sat on a mat'     BLEU=0.537  p1..p4=[0.83, 0.6, 0.5, 0.33]
+'the cat sat on the'       BLEU=0.819  p1..p4=[1.0, 1.0, 1.0, 1.0]
+'the the the the'          BLEU=0.000  p1..p4=[0.5, 0.0, 0.0, 0.0]
+</code></pre>
+
+<p>Each row teaches one rule. One wrong word (“a” for “the”) breaks n-grams of every order (one unigram and two each of the bigrams, trigrams, and 4-grams) and drops BLEU to 0.54. “The the the the” would have unigram precision 1 without clipping; with clipping, “the” is credited only twice, because the reference contains it twice. Sentence-level BLEU is zero whenever any $p_n$ is zero, so standard tools compute it at the corpus level, pooling n-gram counts over all sentences, or add smoothing.</p>
+
+<p><strong>Follow-up:</strong> Why does the perfect-precision candidate score 0.82, and when would you not use BLEU at all? Question 7 below answers it.</p>
+
+<h2 id="summary">Summary</h2>
+
+<p>The Bradley-Terry loss on reward differences starts at $\ln 2$, and DPO applies the same loss to $\beta$ times the policy-to-reference log-ratios, which needs <code>-100</code> labels replaced before <code>gather</code>. PPO’s clip zeroes the gradient of tokens that have already moved far enough, the KL penalty keeps the policy near the SFT model, and GRPO replaces the critic with rewards standardized within a group. For retrieval, masked mean pooling ignores padding, a matrix product over unit vectors is cosine search, recall@k and MRR score the ranking, and InfoNCE trains the encoder as cross-entropy over a batch’s similarity matrix. For evaluation, corpus perplexity divides total loss by total tokens, and BLEU combines clipped n-gram precisions with a brevity penalty. That completes the series’ from-scratch build; the Serving page takes these pieces into production.</p>
+
+<h2 id="interview-questions-and-answers">Interview Questions and Answers</h2>
+
+<h3 id="thread-1-preference-losses">Thread 1: Preference Losses</h3>
+
+<h4 id="question-1-write-the-reward-model-loss-why-does-it-use-only-the-difference-of-the-two-rewards">Question 1. Write the reward model loss. Why does it use only the difference of the two rewards?</h4>
+
+<p>The loss is <code>-F.logsigmoid(r_chosen - r_rejected).mean()</code>. It comes from the Bradley-Terry model, which says the probability that the chosen response is preferred is $\sigma(r_w - r_l)$; minimizing the negative log of that probability over the dataset is maximum likelihood on the human comparisons.</p>
+
+<p>Because only differences enter, the reward scale has no fixed zero: adding a constant to every reward leaves the loss unchanged. That has practical consequences. Rewards from different reward models, or from the same model across prompts, are not directly comparable, which is why RLHF pipelines often normalize rewards before using them, and why a reward of “3.2” on its own means nothing.</p>
+
+<h4 id="question-2-in-dpo-why-is-the-initial-loss-exactly-ln-2-and-how-would-you-use-that">Question 2. In DPO, why is the initial loss exactly $\ln 2$, and how would you use that?</h4>
+
+<p>The policy starts as a copy of the reference, so every log-ratio $\log \pi_\theta(y \mid x) - \log \pi_{\text{ref}}(y \mid x)$ is zero. The argument of the sigmoid is then zero, $\sigma(0) = 0.5$, and $-\log 0.5 = \ln 2 \approx 0.693$, regardless of $\beta$ or the data.</p>
+
+<p>That makes a free unit test. If your first-step DPO loss is 0.74 instead, something differs between the policy and reference paths: dropout left on in the policy but not the reference, a different dtype or precision, a reference that was accidentally updated, or log-probabilities computed over different tokens.</p>
+
+<h4 id="question-3-you-mentioned-gathering-at--100-labels-is-a-bug-what-exactly-goes-wrong">Question 3. You mentioned gathering at <code>-100</code> labels is a bug. What exactly goes wrong?</h4>
+
+<p><code>log_probs.gather(-1, labels.unsqueeze(-1))</code> uses the labels as indices into the vocabulary dimension. An index of <code>-100</code> is out of range, so on a CPU it raises an error; on a GPU it can trigger a device-side assert that is hard to trace back. Some versions “fix” this by clamping the labels to 0 and then forget the mask, which silently adds the log-probability of token 0 at every prompt and padding position.</p>
+
+<p>The correct approach replaces masked labels with any valid index (we use 0), gathers, and then multiplies by the mask so those positions contribute nothing. A related bug is a misaligned shift between logits and labels, which scores each token against the wrong prediction; using one labeling convention throughout, as Parts 4 and 6 do, avoids it.</p>
+
+<h4 id="question-4-in-ppo-which-tokens-get-zero-gradient-from-the-clipped-objective-and-why-is-the-clipping-one-sided">Question 4. In PPO, which tokens get zero gradient from the clipped objective, and why is the clipping one-sided?</h4>
+
+<p>A token gets zero gradient when its ratio has already moved past the clip boundary in the direction its advantage favors: above $1 + \epsilon$ with a positive advantage, or below $1 - \epsilon$ with a negative one. In our example, the good token at ratio 1.40 and the bad token at 0.60 have zero gradient, while those at 1.10 and 0.90 still move.</p>
+
+<p>Clipping is one-sided because of the <code>min</code>. If a bad token’s ratio has gone <em>up</em>, say to 1.5, the unclipped term $\rho A$ is the more pessimistic one, so it is selected and its gradient pushes the probability back down. PPO limits how far an update can go in the direction of improvement, but it never stops the policy from reversing a harmful change. That asymmetry is what keeps the objective a conservative estimate of improvement.</p>
+
+<h3 id="thread-2-retrieval-and-evaluation">Thread 2: Retrieval and Evaluation</h3>
+
+<h4 id="question-5-why-does-infonce-use-in-batch-negatives-and-what-does-the-temperature-control">Question 5. Why does InfoNCE use in-batch negatives, and what does the temperature control?</h4>
+
+<p>In-batch negatives are free: the batch already contains $B$ documents, and each one is a negative for the other $B - 1$ queries. More negatives make the task harder and the embeddings more discriminative, which is why embedding models are trained with large batches, and why mining “hard” negatives (similar but wrong documents) helps further.</p>
+
+<p>The temperature divides the cosine similarities before softmax. Cosines lie in $[-1, 1]$, so at $\tau = 1$ the softmax can never become confident; at $\tau = 0.05$ the logits range over $[-20, 20]$, so the loss concentrates on the negatives closest to the query. Too low a temperature, though, lets noise dominate, as the unrelated pairs scoring worse than $\ln B$ showed.</p>
+
+<h4 id="question-6-how-would-you-compute-perplexity-on-a-validation-set-correctly">Question 6. How would you compute perplexity on a validation set correctly?</h4>
+
+<p>Run the model with gradients off, compute cross-entropy with <code>reduction="sum"</code> and <code>ignore_index=-100</code>, add up the total negative log-likelihood and the number of scored tokens across all batches, and return $\exp(\text{total NLL} / \text{total tokens})$. Averaging per-batch perplexities instead weights batches equally regardless of their token counts, and our example shows it inflating perplexity from 1,133 to 1,295.</p>
+
+<p>Two caveats matter when comparing numbers. Perplexity depends on the tokenizer, so models with different vocabularies cannot be compared directly: a tokenizer with longer tokens predicts fewer, harder tokens per sentence. Per-byte or per-word metrics fix that. And for long documents, the context used matters: evaluating in disjoint windows gives early tokens in each window little context, while a sliding window with overlap gives a lower and more realistic number.</p>
+
+<h4 id="question-7-bleu-gave-a-perfect-precision-candidate-a-score-of-082-explain-and-say-when-you-would-not-use-bleu-at-all">Question 7. BLEU gave a perfect-precision candidate a score of 0.82. Explain, and say when you would not use BLEU at all.</h4>
+
+<p>“The cat sat on the” contains only n-grams that appear in the reference, so all four precisions are 1. But it is one token shorter than the six-token reference, and the brevity penalty $e^{1 - 6/5} \approx 0.819$ applies. Without that penalty, a model could score perfectly by outputting a very short, safe fragment. Clipping plays the opposite role, preventing repetition of a common word from inflating precision.</p>
+
+<p>BLEU fits tasks with a narrow space of correct outputs, such as machine translation compared against several references. For open-ended generation (summaries, chat answers, code explanations), many good answers share few n-grams with any single reference, and BLEU penalizes valid paraphrases. There you would use task-specific checks, execution-based tests for code, or LLM-as-judge methods with careful calibration, as Chapter 5 describes.</p>
+
+<h2 id="references">References</h2>
+
+<p>Ouyang, Long, Jeff Wu, Xu Jiang, et al. 2022. “Training Language Models to Follow Instructions with Human Feedback.” Preprint, arXiv, March 4. https://arxiv.org/abs/2203.02155.</p>
+
+<p>Papineni, Kishore, Salim Roukos, Todd Ward, et al. 2002. “Bleu: A Method for Automatic Evaluation of Machine Translation.” In Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics, 311–318. https://aclanthology.org/P02-1040/.</p>
+
+<p>Rafailov, Rafael, Archit Sharma, Eric Mitchell, et al. 2023. “Direct Preference Optimization: Your Language Model Is Secretly a Reward Model.” Preprint, arXiv, May 29. https://arxiv.org/abs/2305.18290.</p>
+
+<p>Reimers, Nils, and Iryna Gurevych. 2019. “Sentence-BERT: Sentence Embeddings Using Siamese BERT-Networks.” Preprint, arXiv, August 27. https://arxiv.org/abs/1908.10084.</p>
+
+<p>Schulman, John, Filip Wolski, Prafulla Dhariwal, et al. 2017. “Proximal Policy Optimization Algorithms.” Preprint, arXiv, July 20. https://arxiv.org/abs/1707.06347.</p>
+
+<p>Shao, Zhihong, Peiyi Wang, Qihao Zhu, et al. 2024. “DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models.” Preprint, arXiv, February 5. https://arxiv.org/abs/2402.03300.</p>
+
+<p>van den Oord, Aaron, Yazhe Li, and Oriol Vinyals. 2018. “Representation Learning with Contrastive Predictive Coding.” Preprint, arXiv, July 10. https://arxiv.org/abs/1807.03748.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>

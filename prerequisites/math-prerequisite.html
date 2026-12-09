@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Math Foundations for AI Engineering</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="math-foundations-for-ai-engineering">Math Foundations for AI Engineering</h1>
+
+<p>Every operation an LLM performs, from understanding your question to generating each word of its response, is a mathematical operation. When a model decides that “mat” is the most likely next word after “the cat sat on the,” it has computed dot products, applied a softmax function, and sampled from a probability distribution. When the model learned to make that prediction in the first place, calculus drove every weight update.</p>
+
+<p>Three mathematical pillars support generative AI:</p>
+
+<ul>
+  <li><strong>Linear algebra</strong> provides the language of representation. Words become vectors, transformations become matrix multiplications, and attention becomes a sequence of dot products.</li>
+  <li><strong>Probability and statistics</strong> govern prediction. An LLM is a probability machine: given a sequence of tokens, it estimates a distribution over what comes next.</li>
+  <li><strong>Calculus and optimization</strong> power learning. Derivatives tell the model how to adjust its parameters, and the chain rule makes it possible to propagate that signal through billions of weights.</li>
+</ul>
+
+<p>This page builds the mathematical intuition you need for generative AI interviews. Each section connects formulas to concrete LLM behavior, so you can say why each formula matters, not only what it computes.</p>
+
+<p>We wrote it as a companion to the book. It supports Chapter 6 (Machine Learning Foundation) most directly: that chapter points here for softmax, for why minimizing cross-entropy is maximum likelihood, and for the chain-rule mechanics behind backpropagation. The same math also underpins Chapter 7 (Transformer Architecture), Chapter 11 (Alignment), and Chapter 13 (LLM Inference). The core formulas (softmax and temperature, sampling, cross-entropy, KL divergence, and the chain rule) are checked numerically in <a href="pytorch-math.html">PyTorch Part 2: The Math of LLMs in Code</a>, and the <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch06_ml_foundations.ipynb">Chapter 6 notebook</a> runs the same examples.</p>
+
+<h2 id="linear-algebra-the-language-of-representation">Linear Algebra: The Language of Representation</h2>
+
+<p>Before an LLM can process a sentence, it must convert words into numbers. Linear algebra provides the framework for this conversion and for every transformation that follows.</p>
+
+<h3 id="scalars-vectors-matrices-and-tensors">Scalars, Vectors, Matrices, and Tensors</h3>
+
+<p>A <em>scalar</em> is a single number, like a temperature parameter $\tau = 0.7$. A <em>vector</em> is an ordered list of numbers: word embeddings, for instance, represent each token as a vector in $\mathbb{R}^d$ where $d$ might be 768 or 4096. A <em>matrix</em> is a 2D grid of numbers: the weight matrices inside a transformer layer are matrices in $\mathbb{R}^{d \times d}$. A <em>tensor</em> generalizes all of these to any number of dimensions: a batch of token sequences forms a 3D tensor in $\mathbb{R}^{B \times T \times d}$, where $B$ is the batch size, $T$ is the sequence length, and $d$ is the embedding dimension.</p>
+
+<p>Figure 1 illustrates this hierarchy. Nearly every operation inside an LLM manipulates tensors.</p>
+
+<p><img src="../assets/images/tensor-hierarchy.png" alt="Figure 1. Tensor hierarchy" /></p>
+
+<p><em>Figure 1. The tensor hierarchy in generative AI. A scalar is a single number, a vector is an ordered list of numbers (e.g., a word embedding), a matrix is a 2D grid (e.g., a weight matrix), and a tensor is the general case with any number of dimensions (e.g., a batch of token sequences). Nearly every operation in an LLM manipulates tensors.</em></p>
+
+<h3 id="dot-products-and-similarity">Dot Products and Similarity</h3>
+
+<p>The <em>dot product</em> of two vectors $\mathbf{a}$ and $\mathbf{b}$ is defined as:</p>
+
+\[\mathbf{a} \cdot \mathbf{b} = \sum_{i=1}^{d} a_i \, b_i\]
+
+<p>In plain English, you multiply corresponding elements and add them up. The result is a single number that measures how similar two vectors are: if both vectors point in roughly the same direction, the dot product is large and positive; if they point in opposite directions, it is large and negative; if they are perpendicular (unrelated), it is close to zero.</p>
+
+<p>Attention runs on the same operation. When the model computes attention scores, it takes the dot product between a query vector and each key vector. A high score means “this token is relevant to the query.”</p>
+
+<h3 id="matrix-multiplication-as-transformation">Matrix Multiplication as Transformation</h3>
+
+<p>Multiplying a matrix $\mathbf{W} \in \mathbb{R}^{m \times n}$ by a vector $\mathbf{x} \in \mathbb{R}^n$ produces a new vector $\mathbf{y} \in \mathbb{R}^m$:</p>
+
+\[\mathbf{y} = \mathbf{W}\mathbf{x}\]
+
+<p>Each element of $\mathbf{y}$ is a dot product between one row of $\mathbf{W}$ and the input $\mathbf{x}$. This single operation projects the input into a different representation space. In a transformer, every linear layer (the Q, K, V projections, the feed-forward layers, the output projection) is a matrix multiplication.</p>
+
+<p>When you process an entire sequence at once, the input becomes a matrix $\mathbf{X} \in \mathbb{R}^{T \times d}$ (one row per token), and the transformation becomes $\mathbf{Y} = \mathbf{X}\mathbf{W}$, a matrix-matrix multiplication that processes all tokens simultaneously.</p>
+
+<h3 id="the-mathematics-of-self-attention">The Mathematics of Self-Attention</h3>
+
+<p>Self-attention puts the last three ideas to work at once. Given input embeddings $\mathbf{X}$, the model computes three matrices through learned projections:</p>
+
+\[\mathbf{Q} = \mathbf{X}\mathbf{W}_Q, \qquad \mathbf{K} = \mathbf{X}\mathbf{W}_K, \qquad \mathbf{V} = \mathbf{X}\mathbf{W}_V\]
+
+<p>Here $\mathbf{Q}$ (queries) represents “what am I looking for,” $\mathbf{K}$ (keys) represents “what do I contain,” and $\mathbf{V}$ (values) represents “what information do I carry.” The attention output is:</p>
+
+\[\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}}\right) \mathbf{V}\]
+
+<p>Breaking this down step by step: $\mathbf{Q}\mathbf{K}^\top$ computes pairwise dot products between every query and every key, producing a $T \times T$ score matrix. Dividing by $\sqrt{d_k}$ prevents the dot products from growing too large (which would push softmax into regions with near-zero gradients). Softmax normalizes each row into a probability distribution. Finally, multiplying by $\mathbf{V}$ produces a weighted combination of value vectors: each output token is a blend of all input tokens, weighted by relevance.</p>
+
+<p>Why the square root? If the entries of $\mathbf{q}$ and $\mathbf{k}$ have mean 0 and variance 1 (variance is defined in Expectation and Variance below), their dot product is a sum of $d_k$ independent terms, each with variance 1, so the sum has variance $d_k$ and a standard deviation of $\sqrt{d_k}$. Dividing by $\sqrt{d_k}$ brings the scores back to unit variance whatever the head size: at $d_k = 128$, unscaled scores would have a standard deviation of about 11, enough to make softmax nearly one-hot. Vaswani et al. (2017) give this argument when they introduce the scaling.</p>
+
+<p>Figure 2 summarizes the four steps on the sentence “The cat sat on”.</p>
+
+<p><img src="../assets/images/attention-math.png" alt="Figure 2. Self-attention math" /></p>
+
+<p><em>Figure 2. The mathematics of self-attention. Input embeddings are projected into queries ($\mathbf{Q}$), keys ($\mathbf{K}$), and values ($\mathbf{V}$). Attention scores are computed as scaled dot products $\mathbf{Q}\mathbf{K}^\top / \sqrt{d_k}$, then softmax normalizes them into weights that produce a context-aware combination of values.</em></p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> If asked “explain self-attention mathematically,” walk through $\mathbf{Q}\mathbf{K}^\top / \sqrt{d_k} \rightarrow \text{softmax} \rightarrow \times \mathbf{V}$ step by step. Show you can connect each matrix operation to what the model is actually doing: measuring relevance, normalizing, and blending information.</p>
+</blockquote>
+
+<h3 id="norms">Norms</h3>
+
+<p>A <em>norm</em> measures the magnitude (length) of a vector. The two most common norms are:</p>
+<ul>
+  <li><strong>L2 norm</strong> (Euclidean): $\lVert \mathbf{x} \rVert_2 = \sqrt{\sum_i x_i^2}$. Used in cosine similarity, weight decay, and layer normalization.</li>
+  <li><strong>L1 norm</strong> (Manhattan): $\lVert \mathbf{x} \rVert_1 = \sum_i \lvert x_i \rvert$. Encourages sparsity when used as a regularizer.</li>
+</ul>
+
+<p>Cosine similarity, which normalizes vectors by their L2 norm before taking the dot product, is widely used in embedding search and retrieval:</p>
+
+\[\text{cos-sim}(\mathbf{a}, \mathbf{b}) =
+\frac{\mathbf{a} \cdot \mathbf{b}}
+{\lVert \mathbf{a} \rVert_2 \, \lVert \mathbf{b} \rVert_2}\]
+
+<h3 id="eigenvalues-and-eigenvectors">Eigenvalues and Eigenvectors</h3>
+
+<p>An <em>eigenvector</em> of a matrix $\mathbf{A}$ is a vector $\mathbf{v}$ that, when multiplied by $\mathbf{A}$, only gets scaled: $\mathbf{A}\mathbf{v} = \lambda \mathbf{v}$, where $\lambda$ is the <em>eigenvalue</em>. Eigenvectors reveal the principal directions of a transformation. They appear in PCA (dimensionality reduction for embeddings) and in analyzing the stability of optimization: the <em>Hessian</em>, the matrix of second derivatives of the loss, has eigenvalues that measure how sharply the loss curves in each direction.</p>
+
+<p>Two related ideas come up whenever low-rank methods do. The <em>rank</em> of a matrix is the number of independent directions its outputs can span. The <em>singular value decomposition</em> $\mathbf{W} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ works for any matrix, not only square ones, and keeping only the top $r$ singular values gives the best rank-$r$ approximation of $\mathbf{W}$. That is the intuition behind LoRA’s low-rank weight updates (Hu et al., 2021), which Chapter 10 covers.</p>
+
+<h2 id="probability-and-statistics-predicting-the-next-token">Probability and Statistics: Predicting the Next Token</h2>
+
+<p>A language model estimates a conditional probability distribution: given a sequence of tokens $x_1, x_2, \ldots, x_{t-1}$, what is the probability of each possible next token $x_t$? Probability theory provides the framework for this prediction, for the loss function that trains the model, and for the sampling strategies that generate text.</p>
+
+<h3 id="probability-distributions">Probability Distributions</h3>
+
+<p>A <em>probability distribution</em> assigns a probability to each possible outcome such that all probabilities sum to 1. For an LLM with vocabulary size $V$, the output at each time step is a <em>categorical distribution</em> over $V$ tokens: $P(x_t = v \mid x_{&lt;t})$ for each $v$ in the vocabulary. The model must assign high probability to plausible next tokens and low probability to implausible ones.</p>
+
+<h3 id="expectation-and-variance">Expectation and Variance</h3>
+
+<p>Two summaries of a distribution show up constantly. The <em>expectation</em> $\mathbb{E}[X] = \sum_x x\,P(x)$ is the probability-weighted average of a random quantity $X$. The <em>variance</em> $\text{Var}(X) = \mathbb{E}[(X - \mathbb{E}[X])^2]$ is the average squared distance from that mean, so it measures spread. The training loss is an expectation over the data; weight initialization picks a variance so activations neither blow up nor vanish as they pass through layers.</p>
+
+<p>For continuous quantities, the workhorse distribution is the <em>Gaussian</em> $\mathcal{N}(\mu, \sigma^2)$, the bell curve with mean $\mu$ and variance $\sigma^2$. Most LLM weights start as draws from $\mathcal{N}(0, \sigma^2)$ with a small $\sigma$ (about 0.02 in GPT-2 and Llama recipes).</p>
+
+<h3 id="conditional-probability-and-the-chain-rule">Conditional Probability and the Chain Rule</h3>
+
+<p>The probability of an entire sequence decomposes via the chain rule of probability:</p>
+
+\[P(x_1, x_2, \ldots, x_T) = P(x_1) \cdot P(x_2 \mid x_1) \cdot P(x_3 \mid x_1, x_2) \cdots P(x_T \mid x_{&lt;T})\]
+
+<p>Autoregressive (GPT-style) language models compute exactly this product: each token’s probability is conditioned on all previous tokens. Training the model to predict each $P(x_t \mid x_{&lt;t})$ accurately is the objective of <em>causal language modeling</em>.</p>
+
+<h3 id="maximum-likelihood-estimation">Maximum Likelihood Estimation</h3>
+
+<p>How do we train the model? By finding parameters $\theta$ that maximize the likelihood of the training data (written here for one training sequence; over a corpus, multiply over all sequences):</p>
+
+\[\theta^* = \arg\max_\theta \prod_{t=1}^{T} P_\theta(x_t \mid x_{&lt;t})\]
+
+<p>Taking the logarithm (which is monotonic, so it preserves the maximum) and flipping the sign gives us a <em>minimization</em> problem:</p>
+
+\[\mathcal{L}(\theta) = -\sum_{t=1}^{T} \log P_\theta(x_t \mid x_{&lt;t})\]
+
+<p>This is the negative log-likelihood. Below, after defining cross-entropy, we show it is the same quantity.</p>
+
+<h3 id="information-theory">Information Theory</h3>
+
+<p>Three quantities from information theory appear repeatedly in generative AI:</p>
+
+<p><strong>Entropy</strong> measures uncertainty. For a distribution $P$:</p>
+
+\[H(P) = -\sum_x P(x) \log P(x)\]
+
+<p>High entropy means the model is uncertain (probability spread across many tokens); low entropy means the model is confident. A perfectly confident model (all probability on one token) has entropy zero.</p>
+
+<p>The base of the logarithm sets the unit: $\log_2$ measures entropy in <em>bits</em>, while the natural log $\ln$ measures it in <em>nats</em>. The choice only rescales the result by a constant factor ($1 \text{ nat} \approx 1.443 \text{ bits}$), so it never changes which distribution has more entropy. Information-theory discussions usually use bits (hence “extra bits” for KL divergence below), whereas deep learning frameworks compute losses in nats, because the natural log is what the math and gradients are written in. Every loss value on this page is in nats.</p>
+
+<p><strong>Cross-entropy</strong> measures the gap between a predicted distribution $Q$ and the true distribution $P$:</p>
+
+\[H(P, Q) = -\sum_x P(x) \log Q(x)\]
+
+<p>When $P$ is the one-hot true label (the actual next token), cross-entropy simplifies to $-\log Q(x_{\text{true}})$, which is the per-token training loss. Minimizing cross-entropy is equivalent to maximizing the probability assigned to the correct token. Exponentiate the average cross-entropy and you get <em>perplexity</em>, the effective number of tokens the model is choosing between (Chapter 6).</p>
+
+<p><strong>KL divergence</strong> measures how one distribution $Q$ differs from a reference distribution $P$:</p>
+
+\[D_{\text{KL}}(P \parallel Q) = \sum_x P(x) \log \frac{P(x)}{Q(x)}\]
+
+<p>KL divergence is always non-negative and equals zero only when $P = Q$. It appears in RLHF (discouraging the policy from drifting too far from the reference model), in VAE training (regularizing the latent space), and in knowledge distillation (matching the student’s distribution to the teacher’s). Note that KL divergence is not symmetric: $D_{\text{KL}}(P \parallel Q) \neq D_{\text{KL}}(Q \parallel P)$ in general.</p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> Cross-entropy, KL divergence, and softmax appear in almost every generative AI interview. Be ready to write the formulas and explain what each term means in plain English. The connection between them: cross-entropy $= $ entropy $+$ KL divergence, which is why minimizing cross-entropy also minimizes the gap between predicted and true distributions.</p>
+</blockquote>
+
+<h3 id="why-minimizing-cross-entropy-is-maximum-likelihood">Why Minimizing Cross-Entropy Is Maximum Likelihood</h3>
+
+<p>Chapter 6 states that minimizing cross-entropy is equivalent to maximum likelihood estimation. Here is the short derivation, using a training sequence $x_1, \ldots, x_T$ and the model’s next-token distribution $P_\theta(\cdot \mid x_{&lt;t})$.</p>
+
+<ol>
+  <li><strong>Start from the likelihood.</strong> MLE picks the $\theta$ that maximizes $\prod_{t=1}^{T} P_\theta(x_t \mid x_{&lt;t})$, the probability the model assigns to the text that actually occurred.</li>
+  <li><strong>Take the log and average.</strong> The log is monotonic, so it does not move the maximizer, and it turns the product into a sum. Dividing by the constant $T$ does not move it either.</li>
+  <li><strong>Flip the sign.</strong> Maximizing the average log-likelihood is the same as minimizing the average negative log-likelihood, $\frac{1}{T}\sum_t -\log P_\theta(x_t \mid x_{&lt;t})$. That is the training loss written in Chapter 6.</li>
+  <li><strong>Recognize each term as a cross-entropy.</strong> At position $t$, the “true distribution” is a one-hot vector $\mathbf{y}<em>t$ that puts probability 1 on the observed token $x_t$. Plug it into the cross-entropy formula and every vocabulary term except the observed token is multiplied by zero, so the cross-entropy at position $t$ collapses to the single term $-\log P</em>\theta(x_t \mid x_{&lt;t})$.</li>
+</ol>
+
+<p>Putting the steps together:</p>
+
+\[\arg\max_\theta \prod_{t=1}^{T} P_\theta(x_t \mid x_{&lt;t})
+= \arg\min_\theta \frac{1}{T}\sum_{t=1}^{T} -\log P_\theta(x_t \mid x_{&lt;t})
+= \arg\min_\theta \frac{1}{T}\sum_{t=1}^{T} H\big(\mathbf{y}_t, P_\theta(\cdot \mid x_{&lt;t})\big)\]
+
+<p>Read left to right: the most likely parameters are the ones with the lowest average surprise, and the average surprise is the average cross-entropy against the one-hot targets. The two objectives are the same function, term by term, so they have the same minimizer.</p>
+
+<p>There is also a distribution-level view. Average those one-hot targets over a whole corpus and you get the empirical data distribution $\hat{P}$. The average loss is then $H(\hat{P}, P_\theta) = H(\hat{P}) + D_{\text{KL}}(\hat{P} \parallel P_\theta)$, and since $H(\hat{P})$ is fixed by the data, maximum likelihood is the same as pulling the model’s distribution toward the data’s distribution in KL divergence.</p>
+
+<h3 id="the-softmax-function">The Softmax Function</h3>
+
+<p>Softmax converts a vector of raw scores (logits) $\mathbf{z} \in \mathbb{R}^V$ into a valid probability distribution:</p>
+
+\[\text{softmax}(z_i) = \frac{e^{z_i}}{\sum_{j=1}^{V} e^{z_j}}\]
+
+<p>The exponential ensures all values are positive; the denominator normalizes them to sum to 1. Larger logits get exponentially larger probabilities, which creates a “winner-take-more” dynamic.</p>
+
+<h3 id="softmax-in-practice-stability-and-gradients">Softmax in Practice: Stability and Gradients</h3>
+
+<p>Three properties of softmax come up again and again, both in interviews and in real training code. The last two use partial derivatives; if those are rusty, read Derivatives and Gradients below first.</p>
+
+<p><strong>Numerical stability.</strong> In 32-bit floating point, $e^{z}$ overflows to infinity once $z$ passes about 88, so logits like $[1000, 999, 998]$ make the naive formula return NaN. The fix relies on softmax ignoring a constant shift: for any constant $c$,</p>
+
+\[\text{softmax}(z_i) = \frac{e^{z_i - c}}{\sum_{j} e^{z_j - c}}\]
+
+<p>because the factor $e^{-c}$ appears in both numerator and denominator and cancels. Choosing $c = \max_j z_j$ makes the largest exponent $e^0 = 1$: nothing can overflow, and the denominator is at least 1, so there is no division by zero. The logits above become $[0, -1, -2]$ and give probabilities of about $[0.665, 0.245, 0.090]$. Frameworks go one step further and compute $\log \text{softmax}$ directly with the same max-subtraction (the <em>log-sum-exp</em> trick), which also avoids taking the log of a probability that rounded to zero.</p>
+
+<p><strong>The softmax Jacobian.</strong> Write $p_i = \text{softmax}(\mathbf{z})_i$. Because every output depends on every logit, the derivative is a $V \times V$ matrix:</p>
+
+\[\frac{\partial p_i}{\partial z_j} = p_i(\delta_{ij} - p_j), \qquad \text{or in matrix form} \qquad \mathbf{J} = \text{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^\top\]
+
+<p>Here $\delta_{ij}$ is 1 when $i = j$ and 0 otherwise. In plain English: raising your own logit raises your own probability by $p_i(1 - p_i)$, and raising someone else’s logit lowers yours by $p_i p_j$, because the probabilities share a fixed budget of 1. For Llama 3’s 128,256-token vocabulary this matrix would have about 16 billion entries, which is one reason frameworks never build it.</p>
+
+<p><strong>Softmax plus cross-entropy gives $\mathbf{p} - \mathbf{y}$.</strong> With true token $c$, the loss is $\mathcal{L} = -\log p_c$. Substituting the softmax formula splits it into two easy pieces:</p>
+
+\[\mathcal{L} = -z_c + \log \sum_{j=1}^{V} e^{z_j}
+\qquad \Longrightarrow \qquad
+\frac{\partial \mathcal{L}}{\partial z_i} = -y_i + \frac{e^{z_i}}{\sum_j e^{z_j}} = p_i - y_i\]
+
+<p>The first piece contributes $-1$ only for the true token ($y_i$ is the one-hot target), and the derivative of the log-sum-exp is softmax itself. You get the same answer by multiplying $\partial \mathcal{L} / \partial p_c = -1/p_c$ through the Jacobian above, but the shortcut is easier to remember: the gradient is “what you predicted minus what was true.” Every entry lies between $-1$ and $1$, and the entries sum to zero.</p>
+
+<p>On Chapter 6’s running example (logits $[2.1, 0.8, 0.3, -0.5, 0.1]$ for the next token after “the cat sat on the,” over the five tokens “mat”, “floor”, “chair”, “dog”, “table”, with “mat” as the true token), the probabilities are $\mathbf{p} = [0.607, 0.165, 0.100, 0.045, 0.082]$, the loss is $-\ln 0.607 \approx 0.50$ nats (about 0.72 bits), and the gradient is $\mathbf{p} - \mathbf{y} = [-0.393, 0.165, 0.100, 0.045, 0.082]$. The negative entry tells the model to raise the “mat” logit; the positive entries tell it to lower the others, each in proportion to how much probability it wrongly received. <a href="pytorch-math.html">PyTorch Part 2</a> runs this example and confirms that autograd returns the same gradient.</p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> If you are asked to derive the softmax cross-entropy gradient, skip the full Jacobian and go straight to $\mathcal{L} = -z_c + \log \sum_j e^{z_j}$. Two lines get you to $p_i - y_i$, and then you can mention that this is why <code>F.cross_entropy</code> takes logits rather than probabilities: fusing the two operations is both simpler to differentiate and numerically safer.</p>
+</blockquote>
+
+<h3 id="temperature-scaling">Temperature Scaling</h3>
+
+<p>A <em>temperature</em> parameter $\tau$ can be applied before softmax to control the sharpness of the distribution:</p>
+
+\[\text{softmax}(z_i / \tau) = \frac{e^{z_i / \tau}}{\sum_{j=1}^{V} e^{z_j / \tau}}\]
+
+<p>When $\tau &lt; 1$, the distribution becomes sharper (more confident, less diverse). When $\tau &gt; 1$, it becomes flatter (more random, more diverse). At $\tau \to 0$, softmax approaches a one-hot vector on the argmax (greedy decoding). At $\tau \to \infty$, it approaches a uniform distribution. (We write temperature as $\tau$ because $T$ already means sequence length; PyTorch Part 2 does the same.)</p>
+
+<h3 id="sampling-strategies">Sampling Strategies</h3>
+
+<p>Once softmax produces a probability distribution, a <em>sampling strategy</em> selects the output token:</p>
+<ul>
+  <li><strong>Greedy decoding</strong>: always pick the highest-probability token. Deterministic but can produce repetitive text.</li>
+  <li><strong>Top-$k$ sampling</strong>: restrict sampling to the $k$ highest-probability tokens, then renormalize. Controls diversity by limiting the candidate set.</li>
+  <li><strong>Top-$p$ (nucleus) sampling</strong>: keep the smallest set of highest-probability tokens whose cumulative probability reaches a threshold $p$ (e.g., $p = 0.95$), then renormalize (Holtzman et al., 2020). Adapts the candidate set size to the model’s confidence: fewer candidates when confident, more when uncertain.</li>
+</ul>
+
+<p>Figure 3 traces this pipeline on the running example, from raw logits to a sampled token.</p>
+
+<p><img src="../assets/images/probability-llm.png" alt="Figure 3. LLM probability pipeline" /></p>
+
+<p><em>Figure 3. The probability pipeline on the running example. Softmax turns the logits $[2.1, 0.8, 0.3, -0.5, 0.1]$ into the probabilities $[0.607, 0.165, 0.100, 0.045, 0.082]$, and a sampling rule (greedy, top-$k$, or top-$p$) picks the token. Dividing the logits by $\tau$ before softmax sets how peaked the distribution is, from $\tau = 0.2$ (peaked, 0.998 on “mat”) through $\tau = 1.0$ (balanced, 0.607) to $\tau = 2.0$ (flatter, 0.389).</em></p>
+
+<h2 id="calculus-how-models-learn">Calculus: How Models Learn</h2>
+
+<p>Probability tells the model what to predict. Linear algebra provides the representation. But how does the model improve? Calculus provides the answer: derivatives measure how the loss changes when you adjust a parameter, and the chain rule propagates that signal through an entire network.</p>
+
+<h3 id="derivatives-and-gradients">Derivatives and Gradients</h3>
+
+<p>The <em>derivative</em> $\frac{df}{dx}$ measures the rate of change of a function $f$ with respect to $x$. For a function of many variables (like a loss function depending on millions of weights), the <em>gradient</em> $\nabla_\theta \mathcal{L}$ is a vector of partial derivatives, one per parameter. The gradient points in the direction of steepest <em>ascent</em>, so to minimize the loss, we move in the opposite direction:</p>
+
+\[\theta_{t+1} = \theta_t - \alpha \, \nabla_\theta \mathcal{L}(\theta_t)\]
+
+<p>Here $\alpha$ is the <em>learning rate</em>, which controls the step size. Too large and training diverges; too small and training stalls.</p>
+
+<h3 id="the-chain-rule">The Chain Rule</h3>
+
+<p>Neural networks are compositions of functions: $f(x) = f_n(\ldots f_2(f_1(x)))$. To compute the gradient of the loss with respect to parameters deep inside the network, we need the <em>chain rule</em>:</p>
+
+\[\frac{\partial \mathcal{L}}{\partial w_1} = \frac{\partial \mathcal{L}}{\partial f_n} \cdot \frac{\partial f_n}{\partial f_{n-1}} \cdots \frac{\partial f_2}{\partial f_1} \cdot \frac{\partial f_1}{\partial w_1}\]
+
+<p>Each factor is a local derivative: how does this layer’s output change when its input changes? The chain rule multiplies them all together to compute how the final loss changes when an early parameter changes.</p>
+
+<h3 id="backpropagation">Backpropagation</h3>
+
+<p><em>Backpropagation</em> is the algorithm that efficiently computes gradients using the chain rule. It works in two passes:</p>
+
+<ol>
+  <li><strong>Forward pass</strong>: compute the output and loss, caching intermediate values at each layer.</li>
+  <li><strong>Backward pass</strong>: starting from the loss, compute gradients layer by layer using the chain rule, working from output toward input.</li>
+</ol>
+
+<p>Two practical facts follow from this design. The cached intermediate values (the <em>activations</em>) are one big reason training needs much more memory than inference; gradients and optimizer state are the others. And the backward pass costs roughly twice as much as the forward pass, because each layer computes two gradients: one for its own weights and one for its input, which it hands to the layer before it. For a linear layer $\mathbf{y} = \mathbf{W}\mathbf{x}$, given the upstream gradient $\mathbf{g} = \partial \mathcal{L} / \partial \mathbf{y}$ arriving from later layers:</p>
+
+\[\frac{\partial \mathcal{L}}{\partial \mathbf{W}} = \mathbf{g}\,\mathbf{x}^\top, \qquad \frac{\partial \mathcal{L}}{\partial \mathbf{x}} = \mathbf{W}^\top \mathbf{g}\]
+
+<p>Read it as: the weight gradient is the upstream gradient times the input that flowed through the layer (an outer product), and the gradient passed backward is the upstream gradient sent back through the transposed weights. Each is a matrix multiplication about the size of the forward one, which is where the factor of two comes from.</p>
+
+<p>Figure 4 walks through backpropagation on a tiny two-weight network, $\hat{y} = w_2 \cdot \mathrm{relu}(w_1 x)$ with a squared-error loss against a target of 1, showing how each gradient is computed by multiplying the upstream gradient by the local derivative. It is the same network that PyTorch Part 2 and the Chapter 6 notebook check with autograd, and Question 12 below walks through its numbers.</p>
+
+<p><img src="../assets/images/backprop-chain.png" alt="Figure 4. Backpropagation chain rule" /></p>
+
+<p><em>Figure 4. Backpropagation and the chain rule. The forward pass (solid arrows) computes each value left to right. The backward pass (dashed red arrows) sends gradients right to left, multiplying by the local derivative at each step. To find how the loss changes with respect to $w_1$, we multiply through the chain: each link contributes one factor, and the last dashed arrow delivers $\partial L/\partial w_1 = 28$ to the first weight. (The plain $L$ here is the toy network’s loss; Question 12 also computes $\partial L/\partial w_2 = -84$.)</em></p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> When asked about backpropagation, start with the chain rule. Show you understand that backprop is just repeated application of the chain rule from the output layer back to the input layer. The forward pass computes the values; the backward pass computes the gradients.</p>
+</blockquote>
+
+<h3 id="vanishing-and-exploding-gradients">Vanishing and Exploding Gradients</h3>
+
+<p>When the chain of multiplied derivatives contains many factors less than 1, the gradient <em>vanishes</em> (approaches zero), starving early layers of learning signal. When factors are greater than 1, the gradient <em>explodes</em> (grows uncontrollably). Both problems become worse as networks get deeper.</p>
+
+<p>Modern architectures address this with <strong>residual connections</strong> (adding the input to the output of each layer, providing a gradient shortcut), <strong>layer normalization</strong> (stabilizing the scale of activations), and <strong>gradient clipping</strong> (capping the maximum gradient magnitude). Chapter 6 (Machine Learning Foundation) covers these techniques in detail.</p>
+
+<h3 id="partial-derivatives-and-the-jacobian">Partial Derivatives and the Jacobian</h3>
+
+<p>When a function maps a vector to a vector ($\mathbf{f}: \mathbb{R}^n \to \mathbb{R}^m$), the <em>Jacobian matrix</em> $\mathbf{J} \in \mathbb{R}^{m \times n}$ contains all partial derivatives: $J_{ij} = \partial f_i / \partial x_j$. In backpropagation through layers with multi-dimensional inputs and outputs, the chain rule involves multiplying Jacobian matrices rather than scalars. Modern deep learning frameworks (PyTorch, JAX) handle this automatically through <em>automatic differentiation</em>.</p>
+
+<h2 id="putting-it-together-math-in-the-llm-pipeline">Putting It Together: Math in the LLM Pipeline</h2>
+
+<p>Here is how the three mathematical pillars connect in a single forward pass through a transformer:</p>
+
+<ol>
+  <li><strong>Token embedding</strong> (matrix indexing): each input token ID selects a row from the embedding matrix $\mathbf{E} \in \mathbb{R}^{V \times d}$, producing an embedding vector.</li>
+  <li><strong>Positional encoding</strong> (vector addition, or a rotation of queries and keys inside attention for RoPE models): position information is added to each embedding, giving the model a sense of word order.</li>
+  <li><strong>Self-attention</strong> (dot products + softmax): $\mathbf{Q}$, $\mathbf{K}$, $\mathbf{V}$ projections via matrix multiplication, attention scores via scaled dot products, softmax normalization, and weighted combination of values.</li>
+  <li><strong>Feed-forward network</strong> (two matrix multiplications with activation): each token passes through a two-layer MLP that expands the representation, applies a non-linearity (GELU or SiLU), and projects back down.</li>
+  <li><strong>Output projection</strong> (matrix multiplication): the final hidden state is projected into logit space $\mathbb{R}^V$, one score per vocabulary token.</li>
+  <li><strong>Softmax and sampling</strong> (probability): logits become a probability distribution over the vocabulary, and a sampling strategy selects the next token.</li>
+</ol>
+
+<p>Steps 3 and 4 repeat for each transformer layer (modern LLMs have dozens of layers, for example 32 in Llama 3 8B and 80 in Llama 3 70B), with residual connections and layer normalization at each step.</p>
+
+<h2 id="notation-reference">Notation Reference</h2>
+
+<p>Here is the notation this page uses. Chapters 6 and 7 of the book use the same bold convention; the code pages use plain letters to match variable names.</p>
+
+<ul>
+  <li><strong>Scalars</strong>: italic ($x$, $\alpha$, $\tau$, $d_k$)</li>
+  <li><strong>Vectors</strong>: bold lowercase ($\mathbf{x}$, $\mathbf{q}$, $\mathbf{v}$)</li>
+  <li><strong>Matrices</strong>: bold uppercase ($\mathbf{W}$, $\mathbf{Q}$, $\mathbf{K}$, $\mathbf{V}$, $\mathbf{X}$); $\mathbf{A}$ and $\mathbf{B}$ are generic matrices, except in LoRA, where they are its two low-rank factors</li>
+  <li><strong>Distributions</strong>: $P$, $Q$ for probability distributions; $\pi$ for policies (in RL context); $\mathbb{E}[X]$ for expectation</li>
+  <li><strong>Loss and gradient</strong>: $\mathcal{L}$ is the loss and $\nabla_\theta \mathcal{L}$ its gradient with respect to parameters $\theta$; the two-weight toy network (Figure 4, Question 12) writes its loss as plain $L$</li>
+  <li><strong>Norms</strong>: $\lVert \mathbf{x} \rVert_2$ for L2 (Euclidean), $\lVert \mathbf{x} \rVert_1$ for L1 (Manhattan)</li>
+  <li><strong>Common operations</strong>: $\odot$ for element-wise multiplication (Hadamard product), $\mathbf{a}\mathbf{b}^\top$ for the outer product, $\top$ for transpose</li>
+  <li><strong>Dimensions</strong>: $B$ (batch size), $T$ (sequence length), $d$ (embedding dimension), $V$ (vocabulary size), $d_k$ (key/query dimension), $d_v$ (value dimension), $H$ (number of heads), $L$ (number of layers). $H(\cdot)$ with a distribution as its argument is entropy, and bold $\mathbf{H}^{(l)}$ in Question 14 is the residual stream</li>
+  <li><strong>Temperature</strong>: $\tau$, so that it never collides with the sequence length $T$</li>
+  <li><strong>Gaussian</strong>: $\sigma$ is a standard deviation; Question 14 writes the activation function as $\phi$</li>
+</ul>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> Write notation on the board while you explain what each symbol means in plain English. “$\mathbf{Q}\mathbf{K}^\top$ gives us a $T$ by $T$ matrix where entry $i, j$ is the dot product between token $i$’s query and token $j$’s key, measuring how much token $i$ should attend to token $j$.” That one sentence shows both formal understanding and the ability to communicate clearly.</p>
+</blockquote>
+
+<h2 id="summary">Summary</h2>
+
+<p>Linear algebra gives an LLM its representations: tokens are vectors, layers are matrix multiplications, and attention is a softmax over scaled dot products, scaled by $\sqrt{d_k}$ so the scores keep roughly unit variance at initialization. Probability turns those scores into a next-token distribution; training maximizes the likelihood of real text, which is the same as minimizing cross-entropy against one-hot targets. Cross-entropy is entropy plus KL divergence, the same KL that keeps an RLHF policy near its reference model, and the gradient of softmax cross-entropy with respect to the logits is $\mathbf{p} - \mathbf{y}$. Temperature, top-$k$, and top-$p$ reshape or truncate that distribution at generation time. Calculus closes the loop: the chain rule, applied backward and with every upstream gradient reused, gives every partial derivative in one backward pass, and residual connections, normalization, clipping, and careful initialization keep those gradients usable through dozens of layers.</p>
+
+<h2 id="interview-questions-and-answers">Interview Questions and Answers</h2>
+
+<h3 id="thread-1-linear-algebra-foundations">Thread 1: Linear Algebra Foundations</h3>
+
+<h4 id="question-1-what-is-a-tensor-and-how-do-scalars-vectors-and-matrices-relate-to-it">Question 1. What is a tensor, and how do scalars, vectors, and matrices relate to it?</h4>
+
+<p>A <em>tensor</em> is a generalization of scalars, vectors, and matrices to any number of dimensions. A scalar is a 0-dimensional tensor (a single number, like a learning rate $\alpha = 0.001$). A vector is a 1-dimensional tensor (an ordered list of numbers, like a word embedding $\mathbf{e} \in \mathbb{R}^{768}$). A matrix is a 2-dimensional tensor (a grid of numbers, like a weight matrix $\mathbf{W} \in \mathbb{R}^{768 \times 768}$). A tensor extends this pattern to 3 or more dimensions.</p>
+
+<p>LLMs work with 3D and 4D tensors constantly. A batch of token sequences has shape $(B, T, d)$: $B$ is the batch size (how many sequences), $T$ is the sequence length (how many tokens), and $d$ is the embedding dimension (how many numbers represent each token). Multi-head attention introduces a fourth dimension for the number of heads: $(B, H, T, d_k)$.</p>
+
+<h4 id="question-2-you-mentioned-vectors-represent-words-how-do-dot-products-measure-similarity-between-word-embeddings">Question 2. You mentioned vectors represent words. How do dot products measure similarity between word embeddings?</h4>
+
+<p>The <em>dot product</em> of two vectors $\mathbf{a}$ and $\mathbf{b}$ is $\mathbf{a} \cdot \mathbf{b} = \sum_{i} a_i b_i$. Geometrically, it equals $\lVert \mathbf{a} \rVert \, \lVert \mathbf{b} \rVert \cos\theta$, where $\theta$ is the angle between the vectors. When two vectors point in similar directions ($\theta$ is small), $\cos\theta$ is close to 1 and the dot product is large. When they are orthogonal (unrelated), $\cos\theta = 0$.</p>
+
+<p>For word embeddings, this means semantically similar words have high dot products. If “king” and “queen” have similar embedding vectors, their dot product will be large, reflecting their semantic relatedness.</p>
+
+<p>Normalizing by the vector magnitudes gives <em>cosine similarity</em>: $\text{cos-sim}(\mathbf{a}, \mathbf{b}) = \mathbf{a} \cdot \mathbf{b} / (\lVert \mathbf{a} \rVert_2 \lVert \mathbf{b} \rVert_2)$, which ranges from $-1$ (opposite) to $+1$ (identical direction). Cosine similarity is the standard metric in embedding search, retrieval-augmented generation, and recommendation systems.</p>
+
+<p>The attention mechanism uses raw (unnormalized) dot products between query and key vectors: $\mathbf{q} \cdot \mathbf{k}$ measures how relevant the key’s token is to the query’s token. Higher dot product means higher attention weight.</p>
+
+<h4 id="question-3-beyond-similarity-how-does-matrix-multiplication-work-in-neural-networks">Question 3. Beyond similarity, how does matrix multiplication work in neural networks?</h4>
+
+<p>Matrix multiplication is the workhorse of neural networks. When you multiply a weight matrix $\mathbf{W} \in \mathbb{R}^{m \times n}$ by an input vector $\mathbf{x} \in \mathbb{R}^n$, you get an output vector $\mathbf{y} = \mathbf{W}\mathbf{x} \in \mathbb{R}^m$. Each element of $\mathbf{y}$ is a dot product between one row of $\mathbf{W}$ and the input. So a single matrix multiplication computes $m$ dot products in parallel, projecting the input into a new representation space.</p>
+
+<p>When processing a sequence, the input is a matrix $\mathbf{X} \in \mathbb{R}^{T \times d}$ (one row per token), and the transformation $\mathbf{Y} = \mathbf{X}\mathbf{W}$ processes all tokens simultaneously. GPUs love this: matrix multiplication is highly parallelizable, and GPUs are built for it.</p>
+
+<p>One important property: matrix multiplication is <em>not</em> commutative ($\mathbf{A}\mathbf{B} \neq \mathbf{B}\mathbf{A}$ in general), but it <em>is</em> associative ($(\mathbf{A}\mathbf{B})\mathbf{C} = \mathbf{A}(\mathbf{B}\mathbf{C})$). The associative property is exploited in techniques like LoRA (Hu et al., 2021), where a large weight update is factored into two smaller matrices: $\Delta\mathbf{W} = \mathbf{B}\mathbf{A}$ with $\mathbf{B} \in \mathbb{R}^{d \times r}$ and $\mathbf{A} \in \mathbb{R}^{r \times d}$, where $r \ll d$. Because $(\mathbf{B}\mathbf{A})\mathbf{x} = \mathbf{B}(\mathbf{A}\mathbf{x})$, the update can be applied as two thin multiplications without ever forming the full $d \times d$ matrix.</p>
+
+<h4 id="question-4-walk-me-through-the-attention-mechanism-mathematically">Question 4. Walk me through the attention mechanism mathematically.</h4>
+
+<p>Start from the input embeddings $\mathbf{X} \in \mathbb{R}^{T \times d}$ and project them into queries, keys, and values, $\mathbf{Q} = \mathbf{X}\mathbf{W}_Q$, $\mathbf{K} = \mathbf{X}\mathbf{W}_K$, $\mathbf{V} = \mathbf{X}\mathbf{W}_V$, with $\mathbf{W}_Q, \mathbf{W}_K \in \mathbb{R}^{d \times d_k}$ and $\mathbf{W}_V \in \mathbb{R}^{d \times d_v}$. The product $\mathbf{Q}\mathbf{K}^\top$ is a $T \times T$ score matrix whose entry $(i, j)$ measures how relevant token $j$ is to token $i$. Divide it by $\sqrt{d_k}$ so the scores keep unit variance; in a decoder, set every scaled score with $j &gt; i$ to $-\infty$ (the <em>causal mask</em>) so no token sees the future; softmax each row into attention weights; and multiply the weights by $\mathbf{V}$ to get a $T \times d_v$ output, where each row blends the value vectors of the tokens it attends to. Multi-head attention runs this $H$ times in parallel with different projections, concatenates the heads, and projects back to $d$ dimensions (Question 14 writes out the full layer). The $\mathbf{Q}\mathbf{K}^\top$ product costs $O(T^2 \cdot d)$, which is why long sequences are expensive. Sparse and linear-attention variants attack the $T^2$ term itself. FlashAttention (Dao et al., 2022) keeps the same FLOPs but never writes the $T \times T$ matrix to GPU memory, and grouped-query attention (Ainslie et al., 2023) shrinks the KV cache rather than the score computation; Chapter 13 and Chapter 14 cover both.</p>
+
+<h3 id="thread-2-probability-and-information-theory">Thread 2: Probability and Information Theory</h3>
+
+<h4 id="question-5-how-does-probability-theory-connect-to-language-modeling">Question 5. How does probability theory connect to language modeling?</h4>
+
+<p>A language model is a probability estimator. Given a sequence of tokens $x_1, x_2, \ldots, x_{t-1}$, the model estimates a conditional probability distribution $P(x_t \mid x_1, \ldots, x_{t-1})$ over the entire vocabulary for the next token. The probability of a complete sentence is the product of these conditional probabilities:</p>
+
+\[P(x_1, \ldots, x_T) = \prod_{t=1}^{T} P(x_t \mid x_{&lt;t})\]
+
+<p>This decomposition is the <em>chain rule of probability</em>, and it is the mathematical foundation of autoregressive language modeling. GPT-style models are trained to estimate each of these conditional distributions as accurately as possible.</p>
+
+<p>When you prompt an LLM with “the cat sat on the,” the model computes a probability distribution over all tokens in the vocabulary. With the five-token vocabulary of Chapter 6’s worked example, it assigns $P(\text{“mat”}) \approx 0.61$, $P(\text{“floor”}) \approx 0.17$, $P(\text{“chair”}) = 0.10$, and so on. A sampling strategy then selects one token from this distribution, and the process repeats for the next token.</p>
+
+<p>Every aspect of LLM behavior connects back to these probabilities: confident responses correspond to peaked distributions (one token has high probability), hedging or creativity correspond to flatter distributions, and hallucinations often occur when the model assigns moderate probability to plausible-sounding but incorrect tokens.</p>
+
+<h4 id="question-6-you-said-llms-predict-ptextnext-token-mid-textcontext-what-is-maximum-likelihood-estimation-and-why-is-cross-entropy-mle-by-another-name">Question 6. You said LLMs predict $P(\text{next token} \mid \text{context})$. What is maximum likelihood estimation, and why is cross-entropy MLE by another name?</h4>
+
+<p>MLE picks the $\theta$ that makes the training text most probable; after a log and a sign flip, that is minimizing $-\sum_t \log P_\theta(x_t \mid x_{&lt;t})$.</p>
+
+<p>Each term $-\log P_\theta(x_t \mid x_{&lt;t})$ measures how surprised the model is by the actual next token. If the model assigns probability 0.9 to the correct token, the loss is $-\log(0.9) \approx 0.105$ (small). If it assigns probability 0.01, the loss is $-\log(0.01) \approx 4.6$ (large). Training pushes the model to be less surprised by the training data.</p>
+
+<p>Write each target as a one-hot vector $\mathbf{y}<em>t$, and its cross-entropy with the model keeps only the observed token’s term, $-\log P</em>\theta(x_t \mid x_{&lt;t})$. So the two losses are the same number, term by term.</p>
+
+<p>Two follow-ups make the answer stronger. First, MLE is minimizing the forward KL from data to model (see Why Minimizing Cross-Entropy Is Maximum Likelihood, above). Second, the equivalence depends on one-hot targets. With label smoothing, the target puts a little probability on every token, so the loss is still a cross-entropy but no longer the plain negative log-likelihood of the data.</p>
+
+<h4 id="question-7-why-is-cross-entropy-the-standard-llm-training-loss">Question 7. Why is cross-entropy the standard LLM training loss?</h4>
+
+<p>With one-hot targets, cross-entropy $H(P, Q) = -\sum_{x} P(x) \log Q(x)$ reduces to $-\log Q(x_{\text{true}})$, the negative log probability the model assigned to the correct token. It is the standard loss because of three properties:</p>
+
+<ol>
+  <li>It is equivalent to maximum likelihood estimation (Question 6), which has strong theoretical guarantees.</li>
+  <li>Its logit gradient is bounded and simple (Question 9), so the loss itself causes no exploding or vanishing gradients.</li>
+  <li>It connects directly to information theory: minimizing it also minimizes the KL divergence between the true and predicted distributions (Question 8).</li>
+</ol>
+
+<p>Frameworks compute it directly from the logits with the log-sum-exp trick rather than taking the log of a softmax; Question 9 derives the gradient that this fused computation produces.</p>
+
+<h4 id="question-8-you-mentioned-cross-entropy-measures-the-distribution-gap-how-do-entropy-and-kl-divergence-relate-to-that">Question 8. You mentioned cross-entropy measures the distribution gap. How do entropy and KL divergence relate to that?</h4>
+
+<p>These three quantities form a family:</p>
+
+<p><strong>Entropy</strong> $H(P) = -\sum_x P(x) \log P(x)$ measures the intrinsic uncertainty in a distribution. For a uniform distribution over $V$ tokens, entropy is $\log V$ (maximum uncertainty). For a one-hot distribution, entropy is 0 (no uncertainty).</p>
+
+<p><strong>KL divergence</strong> $D_{\text{KL}}(P \parallel Q) = \sum_x P(x) \log \frac{P(x)}{Q(x)}$ measures the extra bits needed to encode data from $P$ using the code designed for $Q$. It is always $\geq 0$ and equals 0 only when $P = Q$.</p>
+
+<p><strong>Cross-entropy</strong> ties them together: $H(P, Q) = H(P) + D_{\text{KL}}(P \parallel Q)$, so with $H(P)$ fixed by the data, lowering the cross-entropy pushes the model’s $Q$ toward $P$.</p>
+
+<p>In generative AI beyond training loss, KL divergence appears in several places:</p>
+<ul>
+  <li><strong>RLHF</strong>: the KL penalty $D_{\text{KL}}(\pi_\theta \parallel \pi_{\text{ref}})$ prevents the fine-tuned model from deviating too far from the reference model.</li>
+  <li><strong>Knowledge distillation</strong>: the student model minimizes KL divergence between its output distribution and the teacher’s output distribution.</li>
+  <li><strong>VAEs</strong>: the latent space is regularized by $D_{\text{KL}}(q(\mathbf{z} \mid \mathbf{x}) \parallel p(\mathbf{z}))$, pushing the encoder distribution toward a standard Gaussian prior.</li>
+</ul>
+
+<p>One important subtlety: KL divergence is <em>not</em> symmetric. Take $P$ as the target and $Q$ as the model. The forward KL $D_{\text{KL}}(P \parallel Q)$ is weighted by $P$, so it blows up wherever $P$ has probability and $Q$ assigns almost none; minimizing it forces $Q$ to cover every mode of $P$, even at the cost of putting some mass between modes (<em>mass-covering</em>, sometimes called mean-seeking). The reverse KL $D_{\text{KL}}(Q \parallel P)$ is weighted by $Q$, so it only punishes $Q$ for putting probability where $P$ has little; $Q$ can safely ignore some modes of $P$ and lock onto one (<em>mode-seeking</em>). Maximum likelihood training minimizes the forward KL from the data to the model, which is one reason pretrained LLMs spread probability over many plausible continuations. The RLHF penalty $D_{\text{KL}}(\pi_\theta \parallel \pi_{\text{ref}})$ puts the policy being trained first, so it has the reverse-KL form. Different applications choose different directions depending on their goals.</p>
+
+<h3 id="thread-3-softmax-and-sampling">Thread 3: Softmax and Sampling</h3>
+
+<h4 id="question-9-how-does-softmax-turn-logits-into-probabilities-and-what-is-the-gradient-of-softmax-cross-entropy-with-respect-to-the-logits">Question 9. How does softmax turn logits into probabilities, and what is the gradient of softmax cross-entropy with respect to the logits?</h4>
+
+<p>After the final linear layer, the model produces a vector of <em>logits</em> $\mathbf{z} \in \mathbb{R}^V$, one score per vocabulary token. These logits can be any real number and do not form a valid probability distribution. Softmax, $p_i = e^{z_i} / \sum_j e^{z_j}$, makes every value positive with the exponential and normalizes them to sum to 1 with the denominator, so larger logits get exponentially larger probabilities.</p>
+
+<p>For the gradient, let $c$ be the true token and $\mathbf{y}$ its one-hot vector, so the loss is $\mathcal{L} = -\log p_c$. Write it as $-z_c + \log\sum_j e^{z_j}$; the first term contributes $-y_i$ and the log-sum-exp contributes $p_i$, so $\partial\mathcal{L}/\partial z_i = p_i - y_i$. In words, the gradient is the predicted distribution minus the true one. On Chapter 6’s example the gradient is $[-0.393, 0.165, 0.100, 0.045, 0.082]$: push “mat” up, push the rest down in proportion to the probability each took.</p>
+
+<p>You can reach the same result the long way, through the softmax Jacobian $\partial p_i / \partial z_j = p_i(\delta_{ij} - p_j)$, but the shortcut explains why frameworks fuse the two operations. The fused version never builds a $V \times V$ Jacobian, it uses the max-subtraction trick so nothing overflows, and its gradient is bounded between $-1$ and $1$ per logit, so the loss itself never causes exploding gradients.</p>
+
+<h4 id="question-10-once-you-have-the-distribution-how-do-temperature-top-k-and-top-p-control-what-the-model-generates">Question 10. Once you have the distribution, how do temperature, top-$k$, and top-$p$ control what the model generates?</h4>
+
+<p>Temperature $\tau$ divides the logits before softmax, $P(x_i) = e^{z_i / \tau} / \sum_j e^{z_j / \tau}$. It changes the sharpness of the distribution without changing which token is on top: $\tau &lt; 1$ amplifies the gaps between logits and makes the model more deterministic (useful for factual tasks, code, and structured output), $\tau &gt; 1$ compresses them and makes output more diverse but more prone to incoherence, $\tau \to 0$ approaches greedy decoding, and $\tau \to \infty$ approaches a uniform distribution. Lowering $\tau$ lowers the entropy of the output distribution, and the best value is usually tuned per task.</p>
+
+<p>Top-$k$ and top-$p$ truncate the distribution instead of reshaping it. Top-$k$ keeps the $k$ most likely tokens and renormalizes, but a fixed $k$ is too many when one token dominates and too few when the model is unsure. Top-$p$ (nucleus) sampling (Holtzman et al., 2020) keeps the smallest set of top tokens whose cumulative probability reaches $p$, so the nucleus shrinks to one token when the model is sure and expands when it is not. Min-$p$ sampling (Nguyen et al., 2025) keeps tokens whose probability is at least $p_{\min}$ times the top token’s: with a top probability of 0.4 and $p_{\min} = 0.1$, every token at 0.04 or above survives. These combine: apply temperature first, then truncate; a common configuration is $\tau = 0.7$ with top-$p$ = 0.95. PyTorch Part 2 implements all of these in one sampling function.</p>
+
+<h3 id="thread-4-calculus-and-learning">Thread 4: Calculus and Learning</h3>
+
+<h4 id="question-11-how-do-gradients-drive-model-training-and-why-is-the-chain-rule-central-to-computing-them">Question 11. How do gradients drive model training, and why is the chain rule central to computing them?</h4>
+
+<p>A derivative measures how much a function’s output changes when you nudge its input. For LLM training, the function is the loss $\mathcal{L}(\theta)$ (a single number measuring how wrong the model is) and the inputs are the model’s parameters $\theta$ (millions or billions of numbers). The <em>gradient</em> $\nabla_\theta \mathcal{L}$ is the vector of all partial derivatives, one per parameter. It points in the direction of steepest increase of the loss, so gradient descent moves the other way: $\theta_{t+1} = \theta_t - \alpha \, \nabla_\theta \mathcal{L}(\theta_t)$, where $\alpha$ is the learning rate. With plain gradient descent, a parameter whose derivative is large gets a proportionally larger update. Adaptive optimizers such as AdamW (Question 15) rescale each parameter’s step, so the gradient’s sign and consistency matter more than its raw size.</p>
+
+<p>The <em>chain rule</em> is the calculus rule for computing derivatives of composed functions. If $y = g(h(x))$, then:</p>
+
+\[\frac{dy}{dx} = \frac{dg}{dh} \cdot \frac{dh}{dx}\]
+
+<p>You multiply the derivative of the outer function by the derivative of the inner function, and a longer chain just adds more factors. A neural network is such a chain: each layer transforms the previous layer’s output. A 32-layer transformer is a composition of 32 functions (plus sub-layers within each). To compute how the loss changes with respect to a weight in the first layer, you need to multiply together 32+ local derivatives, one per layer.</p>
+
+<p>Applied naively, the chain rule would recompute the same upstream products for every weight. Backpropagation applies it from the output backward and reuses each upstream gradient, so one backward pass yields every partial derivative. Without that reuse, training a 70-billion-parameter model would be out of reach; with it, all 70 billion derivatives cost only about twice a forward pass.</p>
+
+<h4 id="question-12-walk-me-through-backpropagation-with-a-concrete-example">Question 12. Walk me through backpropagation with a concrete example.</h4>
+
+<p>Use the network from Figure 4 (the same one PyTorch Part 2 checks with autograd): input $x = 2.0$, a hidden unit $h = \mathrm{relu}(w_1 x)$ with $w_1 = 3.0$, an output $\hat{y} = w_2 h$ with $w_2 = -1.0$, and a target $y = 1.0$.</p>
+
+<p><strong>Forward pass:</strong></p>
+<ol>
+  <li>Hidden value: $h = \mathrm{relu}(3.0 \times 2.0) = 6.0$</li>
+  <li>Prediction: $\hat{y} = w_2 \cdot h = -1.0 \times 6.0 = -6.0$</li>
+  <li>Loss (squared error): $L = (\hat{y} - y)^2 = (-6.0 - 1.0)^2 = 49.0$</li>
+</ol>
+
+<p><strong>Backward pass</strong> (applying the chain rule right-to-left):</p>
+<ol>
+  <li>$\frac{\partial L}{\partial \hat{y}} = 2(\hat{y} - y) = 2(-6.0 - 1.0) = -14.0$</li>
+  <li>$\frac{\partial L}{\partial w_2} = \frac{\partial L}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial w_2} = -14.0 \times h = -14.0 \times 6.0 = -84.0$</li>
+  <li>$\frac{\partial L}{\partial h} = \frac{\partial L}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial h} = -14.0 \times w_2 = -14.0 \times (-1.0) = 14.0$</li>
+  <li>$\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial h} \cdot \mathrm{relu}’(w_1 x) \cdot x = 14.0 \times 1 \times 2.0 = 28.0$ (the ReLU passes the gradient through unchanged because $w_1 x = 6 &gt; 0$)</li>
+</ol>
+
+<p><strong>Weight updates</strong> (with learning rate $\alpha = 0.05$):</p>
+<ul>
+  <li>$w_1’ = 3.0 - 0.05 \times 28.0 = 1.6$ (decreased, because increasing $w_1$ increases the loss)</li>
+  <li>$w_2’ = -1.0 - 0.05 \times (-84.0) = 3.2$ (increased sharply, because $w_2$ had the larger gradient)</li>
+</ul>
+
+<p>Plug the new weights back in and something instructive happens: the prediction becomes $3.2 \times \mathrm{relu}(1.6 \times 2.0) = 10.24$, far past the target of 1.0, and the loss jumps from 49 to about 85.4. The gradients were correct; the step was too large. With $\alpha = 0.01$ the same gradients give $w_1 = 2.72$ and $w_2 = -0.16$, the prediction becomes about $-0.87$, and the loss drops to about 3.5. That is the “too large and training diverges” warning about the learning rate, in miniature.</p>
+
+<p>Notice how each gradient is computed by multiplying the upstream gradient by the local derivative: the gradient for $w_1$ flows through $w_2$, the ReLU, and $h$ before reaching $w_1$. In a real network with millions of weights and dozens of layers, the same principle applies, just at a much larger scale.</p>
+
+<h4 id="question-13-what-are-vanishing-and-exploding-gradients-and-how-do-modern-architectures-address-them">Question 13. What are vanishing and exploding gradients, and how do modern architectures address them?</h4>
+
+<p>When backpropagation applies the chain rule through many layers, it multiplies many local derivatives together. Two failure modes emerge:</p>
+
+<p><strong>Vanishing gradients</strong>: if most local derivatives are less than 1 (common with sigmoid or tanh activations, which have maximum derivative of 0.25 and 1.0 respectively), the product shrinks exponentially. After 50 layers, a gradient might be multiplied by $0.25^{50} \approx 10^{-30}$, essentially zero. Early layers receive no useful learning signal and their weights barely change.</p>
+
+<p><strong>Exploding gradients</strong>: if local derivatives are greater than 1, the product grows exponentially. Gradients become enormous, weight updates overshoot, and training diverges (loss goes to infinity or NaN).</p>
+
+<p>Modern architectures use several solutions:</p>
+
+<ul>
+  <li><strong>Residual connections</strong>: instead of $\mathbf{y} = f(\mathbf{x})$, compute $\mathbf{y} = f(\mathbf{x}) + \mathbf{x}$. The “$+ \mathbf{x}$” provides a gradient shortcut: during backpropagation, the gradient flows through both $f$ and the identity path, preventing it from vanishing even if $f$’s gradients are small. Every transformer layer uses residual connections.</li>
+  <li><strong>Layer normalization</strong>: normalizes each token’s activation vector to zero mean and unit variance across its features, stabilizing the scale of both activations and gradients. Pre-norm (normalizing before each sub-layer) is the standard in modern LLMs.</li>
+  <li><strong>Gradient clipping</strong>: caps the gradient norm at a maximum value (e.g., 1.0). If the gradient norm exceeds a threshold $c$, that is, $\lVert \nabla_\theta \mathcal{L} \rVert_2 &gt; c$, scale the whole gradient down: $\nabla_\theta \mathcal{L} \leftarrow \nabla_\theta \mathcal{L} \cdot c / \lVert \nabla_\theta \mathcal{L} \rVert_2$. This prevents individual updates from being catastrophically large.</li>
+  <li><strong>Careful initialization</strong>: initializing weights with appropriate variance (Xavier/Glorot initialization for tanh (Glorot and Bengio, 2010), He initialization for ReLU (He et al., 2015)) ensures that activations and gradients start at a reasonable scale.</li>
+  <li><strong>Better activations</strong>: ReLU (derivative is 0 or 1) helps with vanishing gradients compared to sigmoid. GELU and SiLU, used in modern LLMs, have smooth non-zero gradients almost everywhere.</li>
+</ul>
+
+<h3 id="thread-5-putting-it-together">Thread 5: Putting It Together</h3>
+
+<h4 id="question-14-walk-me-through-the-math-of-a-single-transformer-forward-pass">Question 14. Walk me through the math of a single transformer forward pass.</h4>
+
+<p>Here is the full mathematical pipeline for generating one token, following a sentence like “the cat sat on the”:</p>
+
+<p><strong>1. Token embedding.</strong> Each token ID indexes into an embedding matrix $\mathbf{E} \in \mathbb{R}^{V \times d}$, producing a sequence of vectors $\mathbf{X}^{(0)} \in \mathbb{R}^{T \times d}$.</p>
+
+<p><strong>2. Positional encoding.</strong> Since self-attention has no inherent notion of order, position information is added: $\mathbf{X}^{(0)} \leftarrow \mathbf{X}^{(0)} + \mathbf{P}$, where $\mathbf{P}$ contains learned or computed position embeddings (RoPE (Su et al., 2021), used in most modern models, instead rotates the queries and keys inside every attention layer rather than adding anything to the embeddings).</p>
+
+<p><strong>3. For each transformer layer $l = 1, \ldots, L$:</strong></p>
+
+<p><strong>3a. Layer norm</strong>: $\mathbf{X}_{\text{norm}} = \text{LayerNorm}(\mathbf{X}^{(l-1)})$ (Llama-style models use RMSNorm, which skips the mean subtraction and rescales by the root-mean-square only; Chapter 7 compares the two)</p>
+
+<p><strong>3b. Multi-head attention</strong>: For each head $h$:</p>
+
+\[\mathbf{Q}_h = \mathbf{X}_{\text{norm}}\mathbf{W}_Q^h, \qquad \mathbf{K}_h = \mathbf{X}_{\text{norm}}\mathbf{W}_K^h, \qquad \mathbf{V}_h = \mathbf{X}_{\text{norm}}\mathbf{W}_V^h\]
+
+\[\text{head}_h = \text{softmax}\!\left(\frac{\mathbf{Q}_h\mathbf{K}_h^\top}{\sqrt{d_k}} + \mathbf{M}\right) \mathbf{V}_h\]
+
+<p>where $\mathbf{M}$ is the causal mask ($-\infty$ for future positions). Concatenate heads and project: $\text{MHA} = [\text{head}_1; \ldots; \text{head}_H]\mathbf{W}_O$.</p>
+
+<p><strong>3c. Residual connection</strong>: $\mathbf{H}^{(l)} = \mathbf{X}^{(l-1)} + \text{MHA}$</p>
+
+<p><strong>3d. Feed-forward network</strong> (with layer norm, or RMSNorm in Llama-style models):</p>
+
+\[\text{FFN}(\mathbf{x}) = \mathbf{W}_2 \cdot \phi(\mathbf{W}_1 \cdot \text{LayerNorm}(\mathbf{x}) + \mathbf{b}_1) + \mathbf{b}_2\]
+
+<p>where $\phi$ is the activation, GELU or SiLU. The hidden dimension is typically $4d$ (expand then project back). Modern Llama-style models use a gated variant, SwiGLU (Shazeer, 2020), with three matrices and a hidden dimension of about $\tfrac{8}{3}d$ in the original LLaMA recipe, which keeps the parameter count close to a $4d$ two-matrix FFN; Llama 3 widens it to $3.5d$ (Grattafiori et al., 2024).</p>
+
+<p><strong>3e. Residual connection</strong>: $\mathbf{X}^{(l)} = \mathbf{H}^{(l)} + \text{FFN}(\mathbf{H}^{(l)})$</p>
+
+<p><strong>4. Output projection.</strong> After $L$ layers (and, in pre-norm models, one final normalization), take the last token’s hidden state $\mathbf{h}_T \in \mathbb{R}^d$ and multiply it by the output matrix to get one logit per vocabulary token:</p>
+
+\[\mathbf{z} = \mathbf{W}_{\text{vocab}} \, \mathbf{h}_T \in \mathbb{R}^V, \qquad \mathbf{W}_{\text{vocab}} \in \mathbb{R}^{V \times d}\]
+
+<p><strong>5. Softmax and sampling.</strong> $P(x_{T+1} \mid x_{\leq T}) = \text{softmax}(\mathbf{z} / \tau)$, then sample the next token.</p>
+
+<p>Every step is a combination of linear algebra (matrix multiplications, additions), probability (softmax), and functions whose derivatives enable learning (activations). The entire pipeline is differentiable, so backpropagation can update every weight matrix to improve the model’s predictions.</p>
+
+<h4 id="question-15-you-traced-logits-back-to-matrix-operations-how-does-the-model-actually-update-its-weights-during-training">Question 15. You traced logits back to matrix operations. How does the model actually update its weights during training?</h4>
+
+<p>Training follows a loop:</p>
+
+<p><strong>1. Forward pass</strong>: take a batch of training sequences, run the full forward pass described above, and compute the cross-entropy loss at each token position:</p>
+
+\[\mathcal{L} = -\frac{1}{T} \sum_{t=1}^{T} \log P_\theta(x_t \mid x_{&lt;t})\]
+
+<p><strong>2. Backward pass</strong>: apply the chain rule (backpropagation) to compute $\nabla_\theta \mathcal{L}$, the gradient of the loss with respect to every parameter in the model. Frameworks like PyTorch do this automatically using a computational graph that was built during the forward pass.</p>
+
+<p><strong>3. Optimizer step</strong>: use an optimizer (typically AdamW) to update each parameter:</p>
+
+\[\theta_{t+1} = \theta_t - \alpha \cdot \text{AdamW_update}(\nabla_\theta \mathcal{L}, \text{state})\]
+
+<p>AdamW (Loshchilov and Hutter, 2019) maintains running averages of the gradient (momentum) and squared gradient (adaptive learning rate) for each parameter. It also applies weight decay directly to the weights, decoupled from the adaptive gradient step; plain Adam folds an L2 penalty into the gradient, where the adaptive scaling distorts it. Chapter 6 (Machine Learning Foundation) covers optimizer details.</p>
+
+<p><strong>4. Repeat</strong>: process the next batch and repeat. A full pass through the training data is one <em>epoch</em>, though modern LLMs often train for less than one epoch over massive datasets (trillions of tokens).</p>
+
+<p>The learning rate typically follows a schedule: it starts at zero, warms up linearly over a few thousand steps, then decays following a cosine curve. This prevents the model from making dangerously large updates early in training (when gradients are noisy) and allows fine-grained convergence later. Chapter 9 covers how this loop is split across thousands of GPUs.</p>
+
+<h2 id="references">References</h2>
+
+<p>Ainslie, Joshua, James Lee-Thorp, Michiel de Jong, et al. 2023. “GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints.” Preprint, arXiv, May 22. https://arxiv.org/abs/2305.13245.</p>
+
+<p>Dao, Tri, Daniel Y. Fu, Stefano Ermon, Atri Rudra, and Christopher Ré. 2022. “FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness.” Preprint, arXiv, May 27. https://arxiv.org/abs/2205.14135.</p>
+
+<p>Glorot, Xavier, and Yoshua Bengio. 2010. “Understanding the Difficulty of Training Deep Feedforward Neural Networks.” <em>Proceedings of the Thirteenth International Conference on Artificial Intelligence and Statistics</em>, PMLR 9: 249–256. https://proceedings.mlr.press/v9/glorot10a.html.</p>
+
+<p>Grattafiori, Aaron, Abhimanyu Dubey, Abhinav Jauhri, et al. 2024. “The Llama 3 Herd of Models.” Preprint, arXiv, July 31. https://arxiv.org/abs/2407.21783.</p>
+
+<p>He, Kaiming, Xiangyu Zhang, Shaoqing Ren, and Jian Sun. 2015. “Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification.” Preprint, arXiv, February 6. https://arxiv.org/abs/1502.01852.</p>
+
+<p>Holtzman, Ari, Jan Buys, Li Du, Maxwell Forbes, and Yejin Choi. 2020. “The Curious Case of Neural Text Degeneration.” <em>International Conference on Learning Representations (ICLR)</em>. https://arxiv.org/abs/1904.09751.</p>
+
+<p>Hu, Edward J., Yelong Shen, Phillip Wallis, et al. 2021. “LoRA: Low-Rank Adaptation of Large Language Models.” Preprint, arXiv, June 17. https://arxiv.org/abs/2106.09685.</p>
+
+<p>Loshchilov, Ilya, and Frank Hutter. 2019. “Decoupled Weight Decay Regularization.” <em>International Conference on Learning Representations (ICLR)</em>. https://arxiv.org/abs/1711.05101.</p>
+
+<p>Nguyen, Minh Nhat, Andrew Baker, Clement Neo, et al. 2025. “Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs.” <em>International Conference on Learning Representations (ICLR)</em>. https://arxiv.org/abs/2407.01082.</p>
+
+<p>Shazeer, Noam. 2020. “GLU Variants Improve Transformer.” Preprint, arXiv, February 12. https://arxiv.org/abs/2002.05202.</p>
+
+<p>Su, Jianlin, Yu Lu, Shengfeng Pan, et al. 2021. “RoFormer: Enhanced Transformer with Rotary Position Embedding.” Preprint, arXiv, April 20. https://arxiv.org/abs/2104.09864.</p>
+
+<p>Vaswani, Ashish, Noam Shazeer, Niki Parmar, et al. 2017. “Attention Is All You Need.” Preprint, arXiv, June 12. https://arxiv.org/abs/1706.03762.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>

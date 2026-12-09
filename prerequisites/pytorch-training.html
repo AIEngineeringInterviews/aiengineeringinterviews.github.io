@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PyTorch Part 4: Data and Training Loops</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="pytorch-part-4-data-and-training-loops">PyTorch Part 4: Data and Training Loops</h1>
+
+<p>The training loop in <a href="pytorch-tutorial.html">Part 1</a> is five lines long, and an LLM pretraining script is thousands. Most of the difference is plumbing around those five lines: turning text into fixed-length token windows, deciding which tokens count toward the loss, warming the learning rate up and decaying it, fitting a large batch into a small GPU, and saving enough state to resume after a crash. Interviewers ask about each of these because each one is a place where real training runs go wrong.</p>
+
+<p>Here we build that plumbing around the <code>MiniGPT</code> model from <a href="pytorch-transformer.html">Part 3</a> and train it on a toy corpus: tokenization (including a BPE merge loop), sequence packing, loss masking for instruction tuning, padding and collation, a cosine learning-rate schedule with warmup, gradient accumulation, gradient clipping, mixed precision, activation checkpointing, checkpoints you can resume from, and distributed data parallel training. The page supports Chapter 8 (Data Preparation) and Chapter 9 (Training of Generative AI Models), and the loss-masking section supports Chapter 10 (Fine-Tuning).</p>
+
+<p>The blocks run in order in one session on a CPU, in a few seconds. The companion notebook <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part4_training.ipynb">part4_training.ipynb</a> has all of them, with Part 3’s model code in a setup section at the top. Each block opens with the question an interviewer would ask and closes with the follow-up. Three blocks are labeled optional or GPU-only and are not run here.</p>
+
+<h2 id="tokens-in-a-tiny-tokenizer">Tokens In: A Tiny Tokenizer</h2>
+
+<p>Production models use subword tokenizers such as byte-pair encoding (BPE), which Chapter 8 explains. We start with a character-level tokenizer, which needs no training and no download, plus three <em>special tokens</em>: padding (<code>&lt;pad&gt;</code>), beginning of sequence (<code>&lt;bos&gt;</code>), and end of sequence (<code>&lt;eos&gt;</code>). The interface, <code>encode</code> from text to ids and <code>decode</code> back, is the same one a real tokenizer provides.</p>
+
+<p><strong>Interview question:</strong> How would you write a minimal tokenizer with <code>encode</code> and <code>decode</code>, with ids reserved for <code>&lt;pad&gt;</code>, <code>&lt;bos&gt;</code>, and <code>&lt;eos&gt;</code>?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">math</span>
+<span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="n">nn</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+<span class="kn">from</span> <span class="nn">torch.utils.data</span> <span class="kn">import</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">DataLoader</span>
+
+<span class="k">class</span> <span class="nc">CharTokenizer</span><span class="p">:</span>
+    <span class="s">"""Character-level tokenizer with three special tokens."""</span>
+    <span class="n">PAD</span><span class="p">,</span> <span class="n">BOS</span><span class="p">,</span> <span class="n">EOS</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span>
+
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">chars</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">char_to_id</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">3</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">chars</span><span class="p">)}</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">id_to_char</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="n">c</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">.</span><span class="n">char_to_id</span><span class="p">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">vocab_size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">chars</span><span class="p">)</span> <span class="o">+</span> <span class="mi">3</span>
+
+    <span class="k">def</span> <span class="nf">encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="p">.</span><span class="n">char_to_id</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">text</span><span class="p">]</span>
+
+    <span class="k">def</span> <span class="nf">decode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ids</span><span class="p">,</span> <span class="n">show_special</span><span class="o">=</span><span class="bp">False</span><span class="p">):</span>
+        <span class="n">special</span> <span class="o">=</span> <span class="p">{</span><span class="bp">self</span><span class="p">.</span><span class="n">PAD</span><span class="p">:</span> <span class="s">"&lt;pad&gt;"</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">BOS</span><span class="p">:</span> <span class="s">"&lt;bos&gt;"</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">EOS</span><span class="p">:</span> <span class="s">"&lt;eos&gt;"</span><span class="p">}</span> <span class="k">if</span> <span class="n">show_special</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="k">return</span> <span class="s">""</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">id_to_char</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">special</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="s">""</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">)</span>
+
+<span class="n">documents</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s">"the cat sat on the mat."</span><span class="p">,</span>
+    <span class="s">"the dog sat on the log."</span><span class="p">,</span>
+    <span class="s">"a cat and a dog met on the mat."</span><span class="p">,</span>
+    <span class="s">"the dog ran after the cat."</span><span class="p">,</span>
+<span class="p">]</span>
+<span class="n">tokenizer</span> <span class="o">=</span> <span class="n">CharTokenizer</span><span class="p">(</span><span class="s">"abcdefghijklmnopqrstuvwxyz .,:?QA"</span><span class="p">)</span>
+<span class="n">ids</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">.</span><span class="n">encode</span><span class="p">(</span><span class="s">"the cat"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="s">"-&gt;"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">decode</span><span class="p">(</span><span class="n">ids</span><span class="p">)),</span> <span class="s">" vocab size:"</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">.</span><span class="n">vocab_size</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">[29, 17, 14, 3, 12, 10, 29] -&gt; 'the cat'  vocab size: 36
+</code></pre>
+
+<p>Seven characters become seven ids, and the vocabulary is 33 characters plus the 3 special ids. Special tokens are decoded to nothing unless you ask for them, which keeps generated text clean.</p>
+
+<p><strong>Follow-up:</strong> Characters make sequences long. How would you code BPE training, counting adjacent pairs and merging the most frequent one, n times? The next block answers it.</p>
+
+<p>BPE starts from characters and repeatedly fuses the most frequent adjacent pair into a new symbol, recording each fusion as a <em>merge</em>. Encoding new text replays the merges in the order they were learned. This toy version counts pairs inside words only, so no merge crosses a space.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+
+<span class="k">def</span> <span class="nf">merge_pair</span><span class="p">(</span><span class="n">symbols</span><span class="p">,</span> <span class="n">pair</span><span class="p">):</span>
+    <span class="s">"""Replace each adjacent occurrence of pair in a tuple of symbols with one fused symbol."""</span>
+    <span class="n">out</span><span class="p">,</span> <span class="n">i</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">symbols</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="n">pair</span><span class="p">:</span>
+            <span class="n">out</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">2</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">out</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span> <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">train_bpe</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">n_merges</span><span class="p">):</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">word</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">text</span><span class="p">.</span><span class="n">split</span><span class="p">())</span>    <span class="c1"># each word as a tuple of characters
+</span>    <span class="n">merges</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_merges</span><span class="p">):</span>
+        <span class="n">pairs</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">symbols</span><span class="p">,</span> <span class="n">freq</span> <span class="ow">in</span> <span class="n">words</span><span class="p">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">symbols</span><span class="p">,</span> <span class="n">symbols</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+                <span class="n">pairs</span><span class="p">[</span><span class="n">pair</span><span class="p">]</span> <span class="o">+=</span> <span class="n">freq</span>
+        <span class="n">best</span> <span class="o">=</span> <span class="n">pairs</span><span class="p">.</span><span class="n">most_common</span><span class="p">(</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>                     <span class="c1"># ties go to the pair seen first
+</span>        <span class="n">merges</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">best</span><span class="p">)</span>
+        <span class="n">words</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">({</span><span class="n">merge_pair</span><span class="p">(</span><span class="n">symbols</span><span class="p">,</span> <span class="n">best</span><span class="p">):</span> <span class="n">freq</span> <span class="k">for</span> <span class="n">symbols</span><span class="p">,</span> <span class="n">freq</span> <span class="ow">in</span> <span class="n">words</span><span class="p">.</span><span class="n">items</span><span class="p">()})</span>
+    <span class="k">return</span> <span class="n">merges</span><span class="p">,</span> <span class="n">words</span>
+
+<span class="n">merges</span><span class="p">,</span> <span class="n">words</span> <span class="o">=</span> <span class="n">train_bpe</span><span class="p">(</span><span class="s">" "</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">documents</span><span class="p">),</span> <span class="n">n_merges</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"merges:"</span><span class="p">,</span> <span class="p">[</span><span class="s">""</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">merges</span><span class="p">])</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"words now:"</span><span class="p">,</span> <span class="p">[</span><span class="s">" "</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">words</span><span class="p">)[:</span><span class="mi">6</span><span class="p">]])</span>
+
+<span class="k">def</span> <span class="nf">encode_bpe</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="n">merges</span><span class="p">):</span>
+    <span class="n">symbols</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">word</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">merges</span><span class="p">:</span>                                       <span class="c1"># replay merges in learned order
+</span>        <span class="n">symbols</span> <span class="o">=</span> <span class="n">merge_pair</span><span class="p">(</span><span class="n">symbols</span><span class="p">,</span> <span class="n">pair</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">symbols</span>
+
+<span class="k">print</span><span class="p">(</span><span class="s">"encode 'that':"</span><span class="p">,</span> <span class="n">encode_bpe</span><span class="p">(</span><span class="s">"that"</span><span class="p">,</span> <span class="n">merges</span><span class="p">),</span> <span class="s">" 'bathe':"</span><span class="p">,</span> <span class="n">encode_bpe</span><span class="p">(</span><span class="s">"bathe"</span><span class="p">,</span> <span class="n">merges</span><span class="p">))</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">merges: ['th', 'the', 'at', 'og', 'cat', 'on']
+words now: ['the', 'cat', 's at', 'on', 'm at .', 'd og']
+encode 'that': ('th', 'at')  'bathe': ('b', 'a', 'the')
+</code></pre>
+
+<p>The first merge fuses “t” and “h”, and the second fuses “th” with “e”, so “the” becomes one token after two merges because it is the most frequent word. “sat” and “mat.” share the learned piece “at”. <code>encode_bpe</code> handles words it never saw: “that” becomes “th” + “at”. Order matters, too: in “bathe”, the earlier “the” merge claims the “t” before “at” gets a chance, so the word splits as “b” + “a” + “the”. Real BPE tokenizers do the same on bytes over billions of words and stop at a target vocabulary size, typically 32K to 128K tokens (Chapter 8).</p>
+
+<p><strong>Follow-up:</strong> How would you use a production BPE tokenizer and pad a batch with it? The next block answers it.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Optional: needs `pip install transformers` and downloads the GPT-2 tokenizer files
+</span><span class="kn">from</span> <span class="nn">transformers</span> <span class="kn">import</span> <span class="n">AutoTokenizer</span>
+
+<span class="n">hf_tokenizer</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="p">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s">"gpt2"</span><span class="p">)</span>
+<span class="n">ids</span> <span class="o">=</span> <span class="n">hf_tokenizer</span><span class="p">.</span><span class="n">encode</span><span class="p">(</span><span class="s">"The cat sat on the mat."</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">hf_tokenizer</span><span class="p">.</span><span class="n">convert_ids_to_tokens</span><span class="p">(</span><span class="n">ids</span><span class="p">))</span>             <span class="c1"># subword pieces; "Ġ" marks a leading space
+</span>
+<span class="n">hf_tokenizer</span><span class="p">.</span><span class="n">pad_token</span> <span class="o">=</span> <span class="n">hf_tokenizer</span><span class="p">.</span><span class="n">eos_token</span>             <span class="c1"># GPT-2 ships without a pad token
+</span><span class="n">batch</span> <span class="o">=</span> <span class="n">hf_tokenizer</span><span class="p">([</span><span class="s">"Short."</span><span class="p">,</span> <span class="s">"A considerably longer sentence needs more tokens."</span><span class="p">],</span>
+                     <span class="n">padding</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s">"pt"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">batch</span><span class="p">[</span><span class="s">"input_ids"</span><span class="p">].</span><span class="n">shape</span><span class="p">,</span> <span class="n">batch</span><span class="p">[</span><span class="s">"attention_mask"</span><span class="p">])</span>
+</code></pre></div></div>
+
+<p>GPT-2 has no pad token, so the usual fix is to reuse <code>&lt;eos&gt;</code>; padded positions are masked out of the loss anyway, so the model never learns from them.</p>
+
+<p><strong>Follow-up:</strong> How do you turn a corpus of documents of very different lengths into training batches without wasting compute on padding? The next section answers it.</p>
+
+<h2 id="pretraining-data-packing-documents-into-windows">Pretraining Data: Packing Documents into Windows</h2>
+
+<p>Padding each document to a common length would waste most of the compute on padding tokens, so pretraining pipelines <em>pack</em> instead: concatenate the tokenized documents with an <code>&lt;eos&gt;</code> separator into one long stream, then cut the stream into windows of exactly <code>seq_len</code> tokens. Every window is full, so no padding is needed. For next-token prediction, the targets are the inputs shifted left by one position: the model reads tokens $0$ to $T-1$ and must predict tokens $1$ to $T$.</p>
+
+<p><strong>Interview question:</strong> How would you write a pretraining <code>Dataset</code> that packs documents into fixed-length windows and returns (input, target) pairs for next-token prediction?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">PackedDataset</span><span class="p">(</span><span class="n">Dataset</span><span class="p">):</span>
+    <span class="s">"""Concatenate documents with EOS separators, then cut into fixed-length windows."""</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">documents</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">):</span>
+        <span class="n">stream</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">documents</span><span class="p">:</span>
+            <span class="n">stream</span> <span class="o">+=</span> <span class="n">tokenizer</span><span class="p">.</span><span class="n">encode</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">EOS</span><span class="p">]</span>
+        <span class="n">stream</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">stream</span><span class="p">)</span>
+        <span class="n">n_windows</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">stream</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">seq_len</span>          <span class="c1"># keep one extra token for the last target
+</span>        <span class="bp">self</span><span class="p">.</span><span class="n">inputs</span> <span class="o">=</span> <span class="n">stream</span><span class="p">[:</span> <span class="n">n_windows</span> <span class="o">*</span> <span class="n">seq_len</span><span class="p">].</span><span class="n">view</span><span class="p">(</span><span class="n">n_windows</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">targets</span> <span class="o">=</span> <span class="n">stream</span><span class="p">[</span><span class="mi">1</span> <span class="p">:</span> <span class="n">n_windows</span> <span class="o">*</span> <span class="n">seq_len</span> <span class="o">+</span> <span class="mi">1</span><span class="p">].</span><span class="n">view</span><span class="p">(</span><span class="n">n_windows</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">inputs</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idx</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">inputs</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="bp">self</span><span class="p">.</span><span class="n">targets</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+
+<span class="n">packed</span> <span class="o">=</span> <span class="n">PackedDataset</span><span class="p">(</span><span class="n">documents</span> <span class="o">*</span> <span class="mi">50</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">,</span> <span class="n">seq_len</span><span class="o">=</span><span class="mi">32</span><span class="p">)</span>
+<span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">packed</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">packed</span><span class="p">)</span><span class="si">}</span><span class="s"> windows of </span><span class="si">{</span><span class="n">x</span><span class="p">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s"> tokens"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"input :"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">decode</span><span class="p">(</span><span class="n">x</span><span class="p">.</span><span class="n">tolist</span><span class="p">())))</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"target:"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">decode</span><span class="p">(</span><span class="n">y</span><span class="p">.</span><span class="n">tolist</span><span class="p">())))</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">equal</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">y</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>                         <span class="c1"># targets are inputs shifted by one
+</span></code></pre></div></div>
+
+<pre><code class="language-text">167 windows of 32 tokens
+input : 'the cat sat on the mat.the dog '
+target: 'he cat sat on the mat.the dog s'
+</code></pre>
+
+<p>The <code>&lt;eos&gt;</code> between “mat.” and “the dog” does not print, but it is there, and the model learns to predict it at the end of each document. Taking the targets from the stream with a one-token offset, rather than splitting each window into <code>x[:-1]</code> and <code>x[1:]</code>, keeps every window at the full <code>seq_len</code> and wastes no tokens at window boundaries.</p>
+
+<p><strong>Follow-up:</strong> Tokens just after an <code>&lt;eos&gt;</code> can now attend to an unrelated document. How would you stop that? Question 1 below answers it.</p>
+
+<h2 id="fine-tuning-data-loss-masking-and-padding">Fine-Tuning Data: Loss Masking and Padding</h2>
+
+<p>Instruction tuning trains on (prompt, response) pairs, and the model should learn to <em>produce</em> responses, not to predict the user’s prompt. The standard trick is to set the target of every prompt position to <code>-100</code>, the value <code>F.cross_entropy</code> ignores by default (<a href="pytorch-math.html">Part 2</a> checked this). Padding positions get <code>-100</code> too. Chapter 10 illustrates the same mask.</p>
+
+<p><strong>Interview question:</strong> How do you mask the prompt tokens out of the SFT loss, and how do you pad a batch of examples with different lengths?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">IGNORE</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span>   <span class="c1"># F.cross_entropy skips targets equal to ignore_index (default -100)
+</span>
+<span class="k">def</span> <span class="nf">build_sft_example</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">,</span> <span class="n">max_len</span><span class="p">):</span>
+    <span class="s">"""Return (input_ids, labels) for next-token training; only response tokens are scored."""</span>
+    <span class="n">prompt_ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">BOS</span><span class="p">]</span> <span class="o">+</span> <span class="n">tokenizer</span><span class="p">.</span><span class="n">encode</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
+    <span class="n">response_ids</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">.</span><span class="n">encode</span><span class="p">(</span><span class="n">response</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">EOS</span><span class="p">]</span>
+    <span class="n">sequence</span> <span class="o">=</span> <span class="p">(</span><span class="n">prompt_ids</span> <span class="o">+</span> <span class="n">response_ids</span><span class="p">)[:</span><span class="n">max_len</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">input_ids</span> <span class="o">=</span> <span class="n">sequence</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">sequence</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>                                 <span class="c1"># labels[i] is the token that should follow input_ids[i]
+</span>    <span class="n">n_masked</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">prompt_ids</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">))</span>      <span class="c1"># prompt targets, even if truncation cut into the prompt
+</span>    <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="n">IGNORE</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_masked</span> <span class="o">+</span> <span class="n">labels</span><span class="p">[</span><span class="n">n_masked</span><span class="p">:]</span>
+    <span class="k">return</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">input_ids</span><span class="p">),</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">pad_collate</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">pad_id</span><span class="o">=</span><span class="n">CharTokenizer</span><span class="p">.</span><span class="n">PAD</span><span class="p">):</span>
+    <span class="s">"""Right-pad a list of (input_ids, labels) pairs to the longest sequence in the batch."""</span>
+    <span class="n">max_len</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="k">for</span> <span class="n">ids</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">)</span>
+    <span class="n">input_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span> <span class="n">max_len</span><span class="p">),</span> <span class="n">pad_id</span><span class="p">)</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span> <span class="n">max_len</span><span class="p">),</span> <span class="n">IGNORE</span><span class="p">)</span>
+    <span class="n">attention_mask</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span> <span class="n">max_len</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="p">.</span><span class="nb">long</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">lab</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+        <span class="n">input_ids</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)]</span> <span class="o">=</span> <span class="n">ids</span>
+        <span class="n">labels</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">lab</span><span class="p">)]</span> <span class="o">=</span> <span class="n">lab</span>
+        <span class="n">attention_mask</span><span class="p">[</span><span class="n">row</span><span class="p">,</span> <span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s">"input_ids"</span><span class="p">:</span> <span class="n">input_ids</span><span class="p">,</span> <span class="s">"labels"</span><span class="p">:</span> <span class="n">labels</span><span class="p">,</span> <span class="s">"attention_mask"</span><span class="p">:</span> <span class="n">attention_mask</span><span class="p">}</span>
+
+<span class="n">pairs</span> <span class="o">=</span> <span class="p">[(</span><span class="s">"Q: where did the cat sit? A:"</span><span class="p">,</span> <span class="s">" on the mat."</span><span class="p">),</span>
+         <span class="p">(</span><span class="s">"Q: who ran? A:"</span><span class="p">,</span> <span class="s">" the dog."</span><span class="p">)]</span>
+<span class="n">batch</span> <span class="o">=</span> <span class="n">pad_collate</span><span class="p">([</span><span class="n">build_sft_example</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">])</span>
+<span class="k">print</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">v</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">.</span><span class="n">items</span><span class="p">()})</span>
+<span class="n">ids</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">batch</span><span class="p">[</span><span class="s">"input_ids"</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span> <span class="n">batch</span><span class="p">[</span><span class="s">"labels"</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">scored</span> <span class="o">=</span> <span class="n">labels</span> <span class="o">!=</span> <span class="n">IGNORE</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"first scored position:"</span><span class="p">,</span> <span class="n">scored</span><span class="p">.</span><span class="n">nonzero</span><span class="p">()[</span><span class="mi">0</span><span class="p">].</span><span class="n">item</span><span class="p">(),</span> <span class="s">"| input there:"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">decode</span><span class="p">([</span><span class="n">ids</span><span class="p">[</span><span class="n">scored</span><span class="p">][</span><span class="mi">0</span><span class="p">].</span><span class="n">item</span><span class="p">()])))</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"scored targets:"</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">decode</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">scored</span><span class="p">].</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">show_special</span><span class="o">=</span><span class="bp">True</span><span class="p">)),</span> <span class="sa">f</span><span class="s">"(</span><span class="si">{</span><span class="n">scored</span><span class="p">.</span><span class="nb">sum</span><span class="p">().</span><span class="n">item</span><span class="p">()</span><span class="si">}</span><span class="s"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span><span class="si">}</span><span class="s">)"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">{'input_ids': (2, 41), 'labels': (2, 41), 'attention_mask': (2, 41)}
+first scored position: 14 | input there: ':'
+scored targets: ' the dog.&lt;eos&gt;' (10 of 41)
+</code></pre>
+
+<p>Look at the shorter example, “Q: who ran? A:” followed by “ the dog.”. The first scored position is the last prompt character, <code>:</code> at position 14, because that is where the model must start the response. From there the 9 response characters plus <code>&lt;eos&gt;</code> are scored, and everything else, including the padding, is ignored. The <code>attention_mask</code> marks real tokens with 1; with right padding and causal attention, real tokens never attend to padding, so <code>MiniGPT</code> can skip the mask here, but left padding or bidirectional attention needs it.</p>
+
+<p><strong>Follow-up:</strong> These labels are already shifted, so <code>labels[i]</code> is the target for <code>input_ids[i]</code>. What breaks if you pass them to a Hugging Face causal LM? Question 2 below answers it.</p>
+
+<h2 id="learning-rate-schedule-warmup-and-cosine-decay">Learning-Rate Schedule: Warmup and Cosine Decay</h2>
+
+<p>LLM training rarely uses a constant learning rate. A <em>warmup</em> phase raises it linearly from near zero over the first few hundred or thousand steps, because early gradients are large and noisy and Adam’s moment estimates are not yet reliable. After warmup, <em>cosine decay</em> lowers the rate along half a cosine curve to a floor, often 10% of the peak (Loshchilov and Hutter, 2016, introduced cosine annealing). For step $s$ after warmup, the learning rate is</p>
+
+\[\text{lr}(s) = \text{lr}_{\text{peak}} \left[ r_{\min} + (1 - r_{\min}) \cdot \tfrac{1}{2}\left(1 + \cos\left(\pi \cdot \text{progress}\right)\right) \right]\]
+
+<p>where $\text{progress}$ runs from 0 at the end of warmup to 1 at the final step and $r_{\min}$ is the floor ratio. Our function returns only the bracketed multiplier, and <code>LambdaLR</code> multiplies the optimizer’s base rate $\text{lr}_{\text{peak}}$ by it.</p>
+
+<p><strong>Interview question:</strong> How would you schedule the learning rate with linear warmup and cosine decay to 10% of the peak, in a form <code>LambdaLR</code> accepts?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">cosine_with_warmup</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">warmup_steps</span><span class="p">,</span> <span class="n">total_steps</span><span class="p">,</span> <span class="n">min_ratio</span><span class="o">=</span><span class="mf">0.1</span><span class="p">):</span>
+    <span class="s">"""Learning-rate multiplier: linear warmup, then cosine decay to min_ratio."""</span>
+    <span class="k">if</span> <span class="n">step</span> <span class="o">&lt;</span> <span class="n">warmup_steps</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">step</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">warmup_steps</span>
+    <span class="n">progress</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="p">(</span><span class="n">step</span> <span class="o">-</span> <span class="n">warmup_steps</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">total_steps</span> <span class="o">-</span> <span class="n">warmup_steps</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">min_ratio</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">min_ratio</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">math</span><span class="p">.</span><span class="n">cos</span><span class="p">(</span><span class="n">math</span><span class="p">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">progress</span><span class="p">))</span>
+
+<span class="n">lrs</span> <span class="o">=</span> <span class="p">[</span><span class="mf">3e-4</span> <span class="o">*</span> <span class="n">cosine_with_warmup</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">warmup_steps</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">total_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">)]</span>
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">49</span><span class="p">,</span> <span class="mi">99</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">550</span><span class="p">,</span> <span class="mi">999</span><span class="p">]:</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"step </span><span class="si">{</span><span class="n">step</span><span class="si">:</span><span class="mi">4</span><span class="n">d</span><span class="si">}</span><span class="s">: lr = </span><span class="si">{</span><span class="n">lrs</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">e</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">step    0: lr = 3.00e-06
+step   49: lr = 1.50e-04
+step   99: lr = 3.00e-04
+step  100: lr = 3.00e-04
+step  550: lr = 1.65e-04
+step  999: lr = 3.00e-05
+</code></pre>
+
+<p>Step 550 is halfway through the decay, so the multiplier is $0.1 + 0.9 \times 0.5 = 0.55$, and the final step lands on the 10% floor (to within rounding, since progress there is $899/900$). The warmup uses <code>step + 1</code> so the very first update is small but not zero.</p>
+
+<p><strong>Follow-up:</strong> With gradient accumulation over 4 micro-batches, how often do you call <code>scheduler.step()</code>? Once per optimizer step, so once every 4 micro-batches; stepping it per micro-batch runs the schedule four times too fast.</p>
+
+<h2 id="gradient-accumulation">Gradient Accumulation</h2>
+
+<p>When a batch of 16 sequences does not fit in GPU memory, <em>gradient accumulation</em> processes 4 micro-batches of 4 and calls <code>optimizer.step()</code> once. It works because <code>backward()</code> adds into <code>.grad</code>. The only subtlety is scaling: each micro-batch loss is a mean over its own tokens, so you divide it by the number of micro-batches to recover the mean over the full batch. The block also defines <code>lm_loss</code>, the next-token loss the rest of the page uses.</p>
+
+<p><strong>Interview question:</strong> Your batch of 16 doesn’t fit on the GPU. How do you accumulate gradients over 4 micro-batches, and how do you show they equal the full-batch gradients?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">vocab_size</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+<span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">DataLoader</span><span class="p">(</span><span class="n">packed</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">)))</span>   <span class="c1"># (16, 32) each
+</span>
+<span class="k">def</span> <span class="nf">lm_loss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">):</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>                                <span class="c1"># (B, T, V)
+</span>    <span class="k">return</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">logits</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)),</span> <span class="n">targets</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+
+<span class="n">model</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+<span class="n">lm_loss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">).</span><span class="n">backward</span><span class="p">()</span>                <span class="c1"># one big batch of 16
+</span><span class="n">big_batch_grads</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">clone</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">()]</span>
+
+<span class="n">accumulation_steps</span> <span class="o">=</span> <span class="mi">4</span>
+<span class="n">model</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">micro_inputs</span><span class="p">,</span> <span class="n">micro_targets</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">inputs</span><span class="p">.</span><span class="n">chunk</span><span class="p">(</span><span class="n">accumulation_steps</span><span class="p">),</span> <span class="n">targets</span><span class="p">.</span><span class="n">chunk</span><span class="p">(</span><span class="n">accumulation_steps</span><span class="p">)):</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">lm_loss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">micro_inputs</span><span class="p">,</span> <span class="n">micro_targets</span><span class="p">)</span> <span class="o">/</span> <span class="n">accumulation_steps</span>
+    <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>                                       <span class="c1"># .grad accumulates (adds up)
+</span>
+<span class="n">max_diff</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">p</span><span class="p">.</span><span class="n">grad</span> <span class="o">-</span> <span class="n">g</span><span class="p">).</span><span class="nb">abs</span><span class="p">().</span><span class="nb">max</span><span class="p">().</span><span class="n">item</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">g</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">big_batch_grads</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"max gradient difference: </span><span class="si">{</span><span class="n">max_diff</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">e</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">max_diff</span> <span class="o">&lt;</span> <span class="mf">1e-6</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">max gradient difference: 1.34e-07
+</code></pre>
+
+<p>The match is exact up to floating-point rounding here, because every micro-batch has the same number of scored tokens.</p>
+
+<p><strong>Follow-up:</strong> Would the gradients still match if the micro-batches had different numbers of non-padding tokens? Question 3 below answers it.</p>
+
+<h2 id="the-training-loop">The Training Loop</h2>
+
+<p>Here is the full loop: AdamW with the betas and weight decay common in LLM training, the schedule from above, and gradient clipping at a norm of 1.0. <em>AdamW</em> is Adam with weight decay applied directly to the weights rather than through the gradient (Loshchilov and Hutter, 2019). <code>clip_grad_norm_</code> returns the norm <em>before</em> clipping, which is the number to log; Part 2 covered what it does.</p>
+
+<p><strong>Interview question:</strong> How do you write the training loop with AdamW, a warmup-cosine schedule, gradient clipping, and logging, and show the model learned something?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">make_optimizer</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">total_steps</span><span class="p">):</span>
+    <span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">3e-3</span><span class="p">,</span> <span class="n">betas</span><span class="o">=</span><span class="p">(</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">),</span> <span class="n">weight_decay</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+    <span class="n">scheduler</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">lr_scheduler</span><span class="p">.</span><span class="n">LambdaLR</span><span class="p">(</span>
+        <span class="n">optimizer</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">step</span><span class="p">:</span> <span class="n">cosine_with_warmup</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">warmup_steps</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">total_steps</span><span class="o">=</span><span class="n">total_steps</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">optimizer</span><span class="p">,</span> <span class="n">scheduler</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">vocab_size</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+<span class="n">loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">packed</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">drop_last</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="n">total_steps</span> <span class="o">=</span> <span class="mi">300</span>
+<span class="n">optimizer</span><span class="p">,</span> <span class="n">scheduler</span> <span class="o">=</span> <span class="n">make_optimizer</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">total_steps</span><span class="p">)</span>
+
+<span class="n">step</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">model</span><span class="p">.</span><span class="n">train</span><span class="p">()</span>
+<span class="k">while</span> <span class="n">step</span> <span class="o">&lt;</span> <span class="n">total_steps</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+        <span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">lm_loss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">)</span>
+        <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+        <span class="n">grad_norm</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">nn</span><span class="p">.</span><span class="n">utils</span><span class="p">.</span><span class="n">clip_grad_norm_</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">max_norm</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+        <span class="n">scheduler</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">%</span> <span class="mi">60</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">step</span> <span class="o">==</span> <span class="n">total_steps</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"step </span><span class="si">{</span><span class="n">step</span><span class="si">:</span><span class="mi">3</span><span class="n">d</span><span class="si">}</span><span class="s">  loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">  grad_norm </span><span class="si">{</span><span class="n">grad_norm</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">  "</span>
+                  <span class="sa">f</span><span class="s">"lr </span><span class="si">{</span><span class="n">scheduler</span><span class="p">.</span><span class="n">get_last_lr</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="p">.</span><span class="mi">1</span><span class="n">e</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+        <span class="n">step</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="o">==</span> <span class="n">total_steps</span><span class="p">:</span>
+            <span class="k">break</span>
+
+<span class="o">@</span><span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span> <span class="nf">greedy_generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt_ids</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="p">):</span>
+    <span class="n">model</span><span class="p">.</span><span class="nb">eval</span><span class="p">()</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="n">prompt_ids</span><span class="p">])</span>                      <span class="c1"># (1, T)
+</span>    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_new_tokens</span><span class="p">):</span>
+        <span class="n">next_id</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">ids</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="n">argmax</span><span class="p">()</span>              <span class="c1"># recompute everything each step
+</span>        <span class="n">ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">ids</span><span class="p">,</span> <span class="n">next_id</span><span class="p">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">next_id</span><span class="p">.</span><span class="n">item</span><span class="p">()</span> <span class="o">==</span> <span class="n">tokenizer</span><span class="p">.</span><span class="n">EOS</span><span class="p">:</span>
+            <span class="k">break</span>
+    <span class="k">return</span> <span class="n">ids</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">tolist</span><span class="p">()</span>
+
+<span class="k">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">decode</span><span class="p">(</span><span class="n">greedy_generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">.</span><span class="n">encode</span><span class="p">(</span><span class="s">"the dog "</span><span class="p">),</span> <span class="mi">30</span><span class="p">),</span> <span class="n">show_special</span><span class="o">=</span><span class="bp">True</span><span class="p">)))</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">step   0  loss 3.754  grad_norm 1.70  lr 2.0e-04
+step  60  loss 0.292  grad_norm 0.53  lr 2.9e-03
+step 120  loss 0.113  grad_norm 0.26  lr 2.3e-03
+step 180  loss 0.086  grad_norm 0.20  lr 1.4e-03
+step 240  loss 0.070  grad_norm 0.16  lr 6.1e-04
+step 299  loss 0.081  grad_norm 0.18  lr 3.0e-04
+'the dog ran after the cat.&lt;eos&gt;'
+</code></pre>
+
+<p>The starting loss of 3.75 is just above $\ln 36 \approx 3.58$, as expected for an untrained model with 36 tokens. The loss then falls far below anything a real corpus allows, because four sentences repeated 50 times are easy to memorize; on real data you would watch a held-out loss instead. The printed learning rate is the one for the <em>next</em> step, since <code>get_last_lr()</code> is read after <code>scheduler.step()</code>.</p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> When asked for the order of calls, say “zero the gradients, forward, backward, clip, step the optimizer, step the scheduler,” which is the order the loop above uses. Clipping must come after <code>backward()</code> (there are no gradients before) and before <code>optimizer.step()</code> (afterward it is too late).</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> How do you make this loop use less memory and run faster on a GPU? Start with precision; the next section answers it.</p>
+
+<h2 id="mixed-precision">Mixed Precision</h2>
+
+<p><em>Mixed-precision training</em> runs most matrix multiplications in a 16-bit format while keeping the master weights and the optimizer state in <code>float32</code> (Micikevicius et al., 2017). It roughly halves activation memory and lets the GPU use its fast 16-bit tensor cores, but the weights still cost 4 bytes each, so it does not halve total memory. <code>torch.autocast</code> picks the precision per operation from a per-device list: matrix multiplications run in 16 bits, while precision-sensitive operations run in <code>float32</code>. On CUDA that list includes softmax, log-softmax, and the losses; on a CPU it includes the losses but not softmax. Autocast runs with <code>bfloat16</code> on a CPU too, so we can watch what it changes.</p>
+
+<p><strong>Interview question:</strong> Under bf16 autocast, which tensors are actually 16-bit? Show me the dtypes of the logits, the loss, the weights, and the gradients.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">loader</span><span class="p">))</span>                      <span class="c1"># (8, 32) each, a fresh batch
+</span><span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">autocast</span><span class="p">(</span><span class="n">device_type</span><span class="o">=</span><span class="s">"cpu"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="p">.</span><span class="n">bfloat16</span><span class="p">):</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">logits</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)),</span> <span class="n">targets</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"logits dtype:"</span><span class="p">,</span> <span class="n">logits</span><span class="p">.</span><span class="n">dtype</span><span class="p">,</span> <span class="s">"| loss dtype:"</span><span class="p">,</span> <span class="n">loss</span><span class="p">.</span><span class="n">dtype</span><span class="p">,</span>
+      <span class="s">"| weights dtype:"</span><span class="p">,</span> <span class="n">model</span><span class="p">.</span><span class="n">lm_head</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">dtype</span><span class="p">)</span>
+<span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"grad dtype:"</span><span class="p">,</span> <span class="n">model</span><span class="p">.</span><span class="n">lm_head</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">dtype</span><span class="p">)</span>
+<span class="n">model</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">logits dtype: torch.bfloat16 | loss dtype: torch.float32 | weights dtype: torch.float32
+grad dtype: torch.float32
+</code></pre>
+
+<p>The logits came out of a 16-bit matrix multiply, the loss was computed in <code>float32</code>, and the weights and their gradients never left <code>float32</code>. With <code>bfloat16</code>, which has the same exponent range as <code>float32</code> (Part 1 showed the difference), that is all you need.</p>
+
+<p><strong>Follow-up:</strong> Your GPU doesn’t support bf16, so you switch to float16. What else does the training step need?</p>
+
+<p>With <code>float16</code>, small gradients can underflow to zero, so you also need <em>loss scaling</em>: multiply the loss by a large factor before <code>backward()</code>, then divide the gradients back before the optimizer step. <code>GradScaler</code> does this and adjusts the factor automatically. This step needs a CUDA GPU, so it is shown but not run:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># GPU-only, not run here: float16 mixed precision on CUDA with loss scaling
+# Assumes model, loader, optimizer, scheduler, and lm_loss from earlier on this page.
+</span><span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">device</span><span class="p">(</span><span class="s">"cuda"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+<span class="n">scaler</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">amp</span><span class="p">.</span><span class="n">GradScaler</span><span class="p">(</span><span class="s">"cuda"</span><span class="p">)</span>                       <span class="c1"># rescales the loss so fp16 grads do not underflow
+</span>
+<span class="k">for</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+    <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="n">inputs</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="n">targets</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+    <span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">autocast</span><span class="p">(</span><span class="n">device_type</span><span class="o">=</span><span class="s">"cuda"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="p">.</span><span class="n">float16</span><span class="p">):</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">lm_loss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">)</span>
+    <span class="n">scaler</span><span class="p">.</span><span class="n">scale</span><span class="p">(</span><span class="n">loss</span><span class="p">).</span><span class="n">backward</span><span class="p">()</span>                           <span class="c1"># backward on loss * scale
+</span>    <span class="n">scaler</span><span class="p">.</span><span class="n">unscale_</span><span class="p">(</span><span class="n">optimizer</span><span class="p">)</span>                              <span class="c1"># true gradients, before clipping
+</span>    <span class="n">torch</span><span class="p">.</span><span class="n">nn</span><span class="p">.</span><span class="n">utils</span><span class="p">.</span><span class="n">clip_grad_norm_</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">max_norm</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+    <span class="n">scaler</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="n">optimizer</span><span class="p">)</span>                                  <span class="c1"># skips the step if grads are inf/nan
+</span>    <span class="n">scaler</span><span class="p">.</span><span class="n">update</span><span class="p">()</span>                                         <span class="c1"># adjusts the scale for next time
+</span>    <span class="n">scheduler</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+</code></pre></div></div>
+
+<p>The <code>unscale_</code> call before clipping matters: without it, you would clip the <em>scaled</em> gradients, and the threshold of 1.0 would mean something different on every step. Older code imports <code>torch.cuda.amp.autocast</code> and <code>torch.cuda.amp.GradScaler</code>; those spellings are deprecated in favor of <code>torch.autocast(device_type=...)</code> and <code>torch.amp.GradScaler("cuda")</code>.</p>
+
+<p><strong>Follow-up:</strong> Why does float16 need the scaler when bf16 doesn’t? Question 5 below answers it. And if activations still don’t fit at long sequence lengths? The next section answers that.</p>
+
+<h2 id="activation-gradient-checkpointing">Activation (Gradient) Checkpointing</h2>
+
+<p>During the forward pass, autograd stores every intermediate activation so that <code>backward()</code> can use it. For a long sequence and a deep model, those activations can take more memory than the weights. <em>Activation checkpointing</em> (Chen et al., 2016), which Hugging Face calls gradient checkpointing (<code>model.gradient_checkpointing_enable()</code>), stores only each block’s input, throws away everything inside the block, and recomputes it during the backward pass.</p>
+
+<p><strong>Interview question:</strong> Activations don’t fit at long sequence length. How do you add activation checkpointing to every block of MiniGPT, and how do you show the gradients are unchanged?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="nn">torch.utils.checkpoint</span> <span class="kn">import</span> <span class="n">checkpoint</span>
+
+<span class="k">class</span> <span class="nc">CheckpointedMiniGPT</span><span class="p">(</span><span class="n">MiniGPT</span><span class="p">):</span>
+    <span class="s">"""Same model, but each block's activations are recomputed during backward."""</span>
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token_ids</span><span class="p">):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">token_emb</span><span class="p">(</span><span class="n">token_ids</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">.</span><span class="n">layers</span><span class="p">:</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">checkpoint</span><span class="p">(</span><span class="n">layer</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">use_reentrant</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">lm_head</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">norm</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+
+<span class="n">ckpt_model</span> <span class="o">=</span> <span class="n">CheckpointedMiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">vocab_size</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+<span class="n">ckpt_model</span><span class="p">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">state_dict</span><span class="p">())</span>
+
+<span class="n">model</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+<span class="n">lm_loss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">).</span><span class="n">backward</span><span class="p">()</span>
+<span class="n">lm_loss</span><span class="p">(</span><span class="n">ckpt_model</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">).</span><span class="n">backward</span><span class="p">()</span>
+<span class="n">max_diff</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">a</span><span class="p">.</span><span class="n">grad</span> <span class="o">-</span> <span class="n">b</span><span class="p">.</span><span class="n">grad</span><span class="p">).</span><span class="nb">abs</span><span class="p">().</span><span class="nb">max</span><span class="p">().</span><span class="n">item</span><span class="p">()</span>
+               <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">ckpt_model</span><span class="p">.</span><span class="n">parameters</span><span class="p">()))</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"gradient difference with checkpointing: </span><span class="si">{</span><span class="n">max_diff</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">e</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">max_diff</span> <span class="o">&lt;</span> <span class="mf">1e-5</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">gradient difference with checkpointing: 0.00e+00
+</code></pre>
+
+<p>The gradients are identical, because the backward pass recomputes exactly what the forward pass threw away. Pass <code>use_reentrant=False</code> explicitly; it is the variant the PyTorch docs recommend, and leaving the argument out produces a warning.</p>
+
+<p><strong>Follow-up:</strong> What does it cost, and what goes wrong with dropout? About one extra forward pass of compute per step, and recomputation is exact only if the block replays the same random dropout mask, which <code>checkpoint</code> handles by saving and restoring the random-number state.</p>
+
+<h2 id="saving-a-checkpoint-you-can-resume-from">Saving a Checkpoint You Can Resume From</h2>
+
+<p>Part 1 saved only the model’s <code>state_dict</code>, which is enough for inference. To resume training, you also need the optimizer state (AdamW’s two moment estimates per parameter, which are twice the size of the model), the scheduler state, and the step counter.</p>
+
+<p><strong>Interview question:</strong> Your job gets preempted every few hours. How do you save a checkpoint you can resume training from, and restore it into fresh objects?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">torch</span><span class="p">.</span><span class="n">save</span><span class="p">({</span>
+    <span class="s">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">.</span><span class="n">state_dict</span><span class="p">(),</span>
+    <span class="s">"optimizer"</span><span class="p">:</span> <span class="n">optimizer</span><span class="p">.</span><span class="n">state_dict</span><span class="p">(),</span>
+    <span class="s">"scheduler"</span><span class="p">:</span> <span class="n">scheduler</span><span class="p">.</span><span class="n">state_dict</span><span class="p">(),</span>
+    <span class="s">"step"</span><span class="p">:</span> <span class="n">step</span><span class="p">,</span>
+<span class="p">},</span> <span class="s">"minigpt_checkpoint.pt"</span><span class="p">)</span>
+
+<span class="n">restored</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="n">tokenizer</span><span class="p">.</span><span class="n">vocab_size</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+<span class="n">restored_optimizer</span><span class="p">,</span> <span class="n">restored_scheduler</span> <span class="o">=</span> <span class="n">make_optimizer</span><span class="p">(</span><span class="n">restored</span><span class="p">,</span> <span class="n">total_steps</span><span class="p">)</span>   <span class="c1"># same setup as the loop
+</span>
+<span class="n">checkpoint_dict</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="s">"minigpt_checkpoint.pt"</span><span class="p">,</span> <span class="n">map_location</span><span class="o">=</span><span class="s">"cpu"</span><span class="p">)</span>
+<span class="n">restored</span><span class="p">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint_dict</span><span class="p">[</span><span class="s">"model"</span><span class="p">])</span>
+<span class="n">restored_optimizer</span><span class="p">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint_dict</span><span class="p">[</span><span class="s">"optimizer"</span><span class="p">])</span>
+<span class="n">restored_scheduler</span><span class="p">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">checkpoint_dict</span><span class="p">[</span><span class="s">"scheduler"</span><span class="p">])</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"resumed at step </span><span class="si">{</span><span class="n">checkpoint_dict</span><span class="p">[</span><span class="s">'step'</span><span class="p">]</span><span class="si">}</span><span class="s"> with lr </span><span class="si">{</span><span class="n">restored_scheduler</span><span class="p">.</span><span class="n">get_last_lr</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="p">.</span><span class="mi">1</span><span class="n">e</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">equal</span><span class="p">(</span><span class="n">restored</span><span class="p">(</span><span class="n">inputs</span><span class="p">),</span> <span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">))</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">resumed at step 300 with lr 3.0e-04
+</code></pre>
+
+<p>The restored scheduler reports the learning rate where training stopped, and the restored model produces identical outputs. Building the optimizer and scheduler through the same <code>make_optimizer</code> as the training loop removes one way for a resumed run to drift from the original.</p>
+
+<p><strong>Follow-up:</strong> What goes wrong if you save only the model, and why might <code>torch.load</code> refuse an old checkpoint after a PyTorch upgrade? A fresh AdamW restarts its moment estimates from zero and a fresh scheduler restarts warmup, so the run behaves differently. And since PyTorch 2.6, <code>torch.load</code> defaults to <code>weights_only=True</code>, which loads dictionaries of tensors, numbers, and strings but refuses arbitrary pickled objects such as an <code>argparse.Namespace</code> unless you allowlist them.</p>
+
+<h2 id="scaling-out-distributed-data-parallel">Scaling Out: Distributed Data Parallel</h2>
+
+<p>When one GPU is too slow, <em>distributed data parallel</em> (DDP) runs one process per GPU. Each process holds a full copy of the model and reads a different shard of the data. During <code>backward()</code>, DDP averages the gradients across processes with an all-reduce, so every copy takes the same optimizer step and the copies stay identical. Chapter 9 compares DDP with the sharded approaches (ZeRO and FSDP) and the model-parallel ones (tensor and pipeline parallelism) that large models need.</p>
+
+<p><strong>Interview question:</strong> How would you turn a single-GPU training loop into a DDP script launched with <code>torchrun</code>?</p>
+
+<p>The script below is self-contained so it runs as its own file. A two-layer stand-in replaces <code>MiniGPT</code> and random tokens replace the packed corpus; to train <code>MiniGPT</code>, paste Part 3’s model code and this page’s <code>PackedDataset</code> above <code>main</code>. It is not run on this page because it starts several processes. <code>torchrun</code> starts one process per GPU and sets the <code>RANK</code>, <code>LOCAL_RANK</code>, and <code>WORLD_SIZE</code> environment variables. On a machine without GPUs it falls back to the <code>gloo</code> backend, so you can try it on a laptop with <code>--nproc-per-node=2</code>.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Optional: a separate script, not run on this page. Save as train_ddp.py and launch with
+#   torchrun --standalone --nproc-per-node=4 train_ddp.py
+</span><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.distributed</span> <span class="k">as</span> <span class="n">dist</span>
+<span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="n">nn</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+<span class="kn">from</span> <span class="nn">torch.nn.parallel</span> <span class="kn">import</span> <span class="n">DistributedDataParallel</span> <span class="k">as</span> <span class="n">DDP</span>
+<span class="kn">from</span> <span class="nn">torch.utils.data</span> <span class="kn">import</span> <span class="n">DataLoader</span><span class="p">,</span> <span class="n">DistributedSampler</span><span class="p">,</span> <span class="n">TensorDataset</span>
+
+<span class="k">def</span> <span class="nf">main</span><span class="p">():</span>
+    <span class="n">use_cuda</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cuda</span><span class="p">.</span><span class="n">is_available</span><span class="p">()</span>
+    <span class="n">dist</span><span class="p">.</span><span class="n">init_process_group</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s">"nccl"</span> <span class="k">if</span> <span class="n">use_cuda</span> <span class="k">else</span> <span class="s">"gloo"</span><span class="p">)</span>   <span class="c1"># reads RANK and WORLD_SIZE from torchrun
+</span>    <span class="n">local_rank</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="p">.</span><span class="n">environ</span><span class="p">[</span><span class="s">"LOCAL_RANK"</span><span class="p">])</span>                         <span class="c1"># which GPU on this machine
+</span>    <span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">device</span><span class="p">(</span><span class="s">"cuda"</span><span class="p">,</span> <span class="n">local_rank</span><span class="p">)</span> <span class="k">if</span> <span class="n">use_cuda</span> <span class="k">else</span> <span class="n">torch</span><span class="p">.</span><span class="n">device</span><span class="p">(</span><span class="s">"cpu"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">use_cuda</span><span class="p">:</span>
+        <span class="n">torch</span><span class="p">.</span><span class="n">cuda</span><span class="p">.</span><span class="n">set_device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>                                               <span class="c1"># same data and weights on every rank
+</span>
+    <span class="n">vocab_size</span><span class="p">,</span> <span class="n">seq_len</span> <span class="o">=</span> <span class="mi">36</span><span class="p">,</span> <span class="mi">32</span>
+    <span class="n">stream</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">,</span> <span class="p">(</span><span class="mi">256</span> <span class="o">*</span> <span class="n">seq_len</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,))</span>        <span class="c1"># stand-in for the packed token stream
+</span>    <span class="n">dataset</span> <span class="o">=</span> <span class="n">TensorDataset</span><span class="p">(</span><span class="n">stream</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="n">view</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">),</span> <span class="n">stream</span><span class="p">[</span><span class="mi">1</span><span class="p">:].</span><span class="n">view</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">))</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Sequential</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Embedding</span><span class="p">(</span><span class="n">vocab_size</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">)).</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>  <span class="c1"># stand-in for MiniGPT
+</span>    <span class="n">model</span> <span class="o">=</span> <span class="n">DDP</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">device_ids</span><span class="o">=</span><span class="p">[</span><span class="n">local_rank</span><span class="p">]</span> <span class="k">if</span> <span class="n">use_cuda</span> <span class="k">else</span> <span class="bp">None</span><span class="p">)</span>  <span class="c1"># all-reduces gradients in backward
+</span>    <span class="n">sampler</span> <span class="o">=</span> <span class="n">DistributedSampler</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>                <span class="c1"># each rank reads a disjoint shard
+</span>    <span class="n">loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">sampler</span><span class="o">=</span><span class="n">sampler</span><span class="p">)</span>
+    <span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">3e-3</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+        <span class="n">sampler</span><span class="p">.</span><span class="n">set_epoch</span><span class="p">(</span><span class="n">epoch</span><span class="p">)</span>                                       <span class="c1"># a different shuffle each epoch
+</span>        <span class="k">for</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="ow">in</span> <span class="n">loader</span><span class="p">:</span>
+            <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="n">inputs</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span> <span class="n">targets</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+            <span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+            <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">).</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">),</span> <span class="n">targets</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+            <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>                                            <span class="c1"># gradients averaged across ranks here
+</span>            <span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">dist</span><span class="p">.</span><span class="n">get_rank</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>                                       <span class="c1"># log and save from one rank only
+</span>            <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"epoch </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s"> loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+            <span class="n">torch</span><span class="p">.</span><span class="n">save</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">module</span><span class="p">.</span><span class="n">state_dict</span><span class="p">(),</span> <span class="s">"ddp_model.pt"</span><span class="p">)</span>     <span class="c1"># .module strips the DDP wrapper
+</span>    <span class="n">dist</span><span class="p">.</span><span class="n">destroy_process_group</span><span class="p">()</span>
+
+<span class="k">if</span> <span class="n">__name__</span> <span class="o">==</span> <span class="s">"__main__"</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</code></pre></div></div>
+
+<p>Three lines carry most of the meaning. <code>DistributedSampler</code> gives each rank a different slice of the dataset, the <code>DDP</code> wrapper all-reduces gradients during <code>backward()</code>, and saving <code>model.module.state_dict()</code> strips the wrapper so the checkpoint loads into a plain model. The effective batch size is the per-GPU batch times the number of GPUs (32 here with 4 GPUs), which is why learning rates are often retuned when the GPU count changes.</p>
+
+<p><strong>Follow-up:</strong> What happens if you forget <code>sampler.set_epoch(epoch)</code>? Question 7 below answers it.</p>
+
+<h2 id="summary">Summary</h2>
+
+<p>Pretraining packs documents into full windows separated by <code>&lt;eos&gt;</code>; instruction tuning scores only response tokens by setting other targets to <code>-100</code>. The learning rate warms up and then follows a cosine curve, stepped once per optimizer step, and gradient accumulation matches a large batch when each micro-batch loss is scaled correctly. Mixed precision, activation checkpointing, and DDP each buy memory or speed without changing what the loop computes, and a resumable checkpoint carries the optimizer, scheduler, and step along with the weights. <a href="pytorch-finetuning-inference.html">Part 5</a> picks up the trained model’s slow <code>greedy_generate</code> and replaces it with a KV cache.</p>
+
+<h2 id="interview-questions-and-answers">Interview Questions and Answers</h2>
+
+<h3 id="thread-1-getting-the-data-right">Thread 1: Getting the Data Right</h3>
+
+<h4 id="question-1-why-do-pretraining-pipelines-pack-sequences-instead-of-padding-them">Question 1. Why do pretraining pipelines pack sequences instead of padding them?</h4>
+
+<p>Documents vary from a few dozen to many thousands of tokens, and with a heavy-tailed length distribution, padding each batch to its longest member can waste most of the batch on tokens that contribute nothing. Packing makes every token real, as the packing block showed.</p>
+
+<p>The cost is that tokens can attend across an <code>&lt;eos&gt;</code> into an unrelated document, because a causal mask knows nothing about the separator. Many pretraining runs accept that leak. When it matters, a block-diagonal mask resets attention at each document boundary; fused kernels support this through variable-length modes, such as FlashAttention’s (Dao et al., 2022), that take the document start offsets instead of a dense mask.</p>
+
+<h4 id="question-2-you-said-fine-tuning-masks-the-prompt-walk-me-through-how-the-labels-line-up-with-the-inputs">Question 2. You said fine-tuning masks the prompt. Walk me through how the labels line up with the inputs.</h4>
+
+<p>With the convention used on this page, <code>labels[i]</code> is the token that should follow <code>input_ids[i]</code>. The sequence is <code>&lt;bos&gt;</code> + prompt + response + <code>&lt;eos&gt;</code>; the inputs are all but the last token and the labels are all but the first. Positions whose label is still a prompt token get <code>-100</code>. The first scored position is the last prompt token, whose label is the first response token, and the last scored label is <code>&lt;eos&gt;</code>, which teaches the model to stop.</p>
+
+<p>The common bugs are an off-by-one that masks the first response token or scores the last prompt token, and mixing conventions: Hugging Face causal LMs expect labels equal to the inputs and shift internally, so pre-shifted labels there would train the model to predict two tokens ahead.</p>
+
+<h4 id="question-3-should-the-loss-be-averaged-per-sequence-or-per-token">Question 3. Should the loss be averaged per sequence or per token?</h4>
+
+<p><code>F.cross_entropy</code> with the default reduction averages over all scored tokens in the batch, so long responses contribute more than short ones. Averaging per sequence first and then across sequences gives every example equal weight regardless of length. Both are used, and the choice changes what the model is pushed toward: per-token averaging favors getting long answers right, while per-sequence averaging upweights short ones.</p>
+
+<p>The choice also decides whether gradient accumulation still matches the big batch. Dividing each micro-batch’s mean by 4 weights a micro-batch with 50 real tokens the same as one with 500. To reproduce the big-batch per-token mean, sum the token losses in each micro-batch (<code>reduction="sum"</code>) and divide by the total number of scored tokens across all micro-batches.</p>
+
+<h3 id="thread-2-making-training-fit-and-finish">Thread 2: Making Training Fit and Finish</h3>
+
+<h4 id="question-4-why-warm-up-the-learning-rate-at-all">Question 4. Why warm up the learning rate at all?</h4>
+
+<p>At initialization, gradients are large and poorly aligned, and Adam’s second-moment estimate is built from only a handful of gradients in the first steps (bias correction removes its zero-initialization bias, but not its noise). A full learning rate in that regime can push the weights into a bad region from which training never recovers; you often see a loss spike or <code>nan</code> within the first hundred steps. Warmup keeps early updates small while the optimizer statistics settle.</p>
+
+<p>Pre-norm transformers are less sensitive than the original post-norm design, but warmup is still standard. A typical recipe warms up over a few hundred to a few thousand steps, a small fraction of the run, and then decays to about 10% of the peak.</p>
+
+<h4 id="question-5-mixed-precision-what-is-actually-stored-in-16-bits-and-why-do-we-need-gradscaler-for-float16-but-not-bfloat16">Question 5. Mixed precision: what is actually stored in 16 bits, and why do we need <code>GradScaler</code> for <code>float16</code> but not <code>bfloat16</code>?</h4>
+
+<p>Only the outputs of the autocast matrix multiplications, as the bf16 block showed; the master weights, their gradients, and the optimizer moments stay in <code>float32</code>, so the optimizer still makes small, precise updates.</p>
+
+<p><code>float16</code> has only 5 exponent bits: its smallest positive value is about $6 \times 10^{-8}$, anything below half of that rounds to zero, and values below about $6 \times 10^{-5}$ already lose precision as subnormals. Many gradients in deep networks are that small. Scaling the loss by a factor such as $2^{16}$ shifts the gradients into the representable range, and <code>GradScaler</code> unscales them before the step and skips steps that overflowed. <code>bfloat16</code> has 8 exponent bits, the same range as <code>float32</code>, so underflow is not a concern and the scaler is unnecessary.</p>
+
+<h4 id="question-6-your-7b-model-runs-out-of-memory-at-sequence-length-8k-even-with-batch-size-1-what-are-your-options-in-order">Question 6. Your 7B model runs out of memory at sequence length 8K even with batch size 1. What are your options, in order?</h4>
+
+<p>First, activation memory, which grows with sequence length: turn on activation checkpointing and use a fused attention kernel (FlashAttention through <code>F.scaled_dot_product_attention</code>) so the $T \times T$ score matrix is never stored. Second, precision: train in <code>bfloat16</code> with autocast. Third, model and optimizer state: in mixed precision, a 7B model’s <code>float32</code> weights, gradients, and two AdamW moments cost about $7 \times 10^9 \times 16$ bytes, or 112 GB, before activations, so you need to shard that state across GPUs with ZeRO or FSDP, or switch to a parameter-efficient method such as LoRA (Part 5).</p>
+
+<p>Gradient accumulation helps you reach a target batch size, but it does not help when a single sequence does not fit; that distinction is often what the question is testing.</p>
+
+<h4 id="question-7-in-ddp-what-happens-if-you-forget-samplerset_epochepoch">Question 7. In DDP, what happens if you forget <code>sampler.set_epoch(epoch)</code>?</h4>
+
+<p><code>DistributedSampler</code> seeds its shuffle with the epoch number. Without <code>set_epoch</code>, the epoch stays at 0, so each rank sees the same shard in the same order every epoch. Training still runs, and nothing crashes, but you lose the benefit of reshuffling, which can hurt generalization over many epochs.</p>
+
+<p>Two related mistakes also come up: logging or saving from every rank (four processes writing the same file), and initializing the model differently on each rank. DDP broadcasts rank 0’s parameters at construction, so the copies start identical anyway, but a fixed seed keeps everything else, such as dropout and data order, reproducible.</p>
+
+<h2 id="references">References</h2>
+
+<p>Chen, Tianqi, Bing Xu, Chiyuan Zhang, et al. 2016. “Training Deep Nets with Sublinear Memory Cost.” Preprint, arXiv, April 21. https://arxiv.org/abs/1604.06174.</p>
+
+<p>Dao, Tri, Daniel Y. Fu, Stefano Ermon, et al. 2022. “FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness.” Preprint, arXiv, May 27. https://arxiv.org/abs/2205.14135.</p>
+
+<p>Loshchilov, Ilya, and Frank Hutter. 2016. “SGDR: Stochastic Gradient Descent with Warm Restarts.” Preprint, arXiv, August 13. https://arxiv.org/abs/1608.03983.</p>
+
+<p>Loshchilov, Ilya, and Frank Hutter. 2019. “Decoupled Weight Decay Regularization.” In International Conference on Learning Representations (ICLR 2019). https://arxiv.org/abs/1711.05101.</p>
+
+<p>Micikevicius, Paulius, Sharan Narang, Jonah Alben, et al. 2017. “Mixed Precision Training.” Preprint, arXiv, October 10. https://arxiv.org/abs/1710.03740.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>

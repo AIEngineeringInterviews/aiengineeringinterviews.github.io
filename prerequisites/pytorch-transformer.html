@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PyTorch Part 3: The Transformer in PyTorch</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="pytorch-part-3-the-transformer-in-pytorch">PyTorch Part 3: The Transformer in PyTorch</h1>
+
+<p>“Implement causal self-attention” is one of the most common coding prompts in AI engineering interviews, and the follow-ups come quickly: add multiple heads, share key-value heads to cut memory, add rotary position embeddings, and assemble a decoder block. Each step is short, but getting the shapes, masks, and transposes right under time pressure takes practice.</p>
+
+<p>This page builds a small Llama-style decoder from scratch: scaled dot-product attention, multi-head attention, grouped-query attention, rotary position embeddings (RoPE), RMSNorm, the SwiGLU feed-forward network, and a complete <code>MiniGPT</code>. It supports Chapter 7 (Transformer Architecture), with links to Chapter 13 (LLM Inference) for the KV cache memory math and Chapter 14 (Long Context Modeling) for RoPE. Every component is checked against a reference: our attention against PyTorch’s fused kernel, GQA against multi-head attention, RMSNorm against <code>nn.RMSNorm</code>, and RoPE against its relative-position property.</p>
+
+<p>It assumes <a href="pytorch-tutorial.html">Part 1</a> and <a href="pytorch-math.html">Part 2</a>: the dot products, softmax, and cross-entropy from Part 2 become the attention scores, attention weights, and training loss here. The code blocks on this page build on each other and run top to bottom on a CPU; the companion notebook <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part3_transformer.ipynb">part3_transformer.ipynb</a> has them all in order. Each block opens with the question an interviewer would ask and closes with the follow-up they would ask next. Parts 4 through 6 reuse <code>MiniGPT</code>. Shape comments use <code>B</code> for batch size, <code>T</code> for sequence length, <code>H</code> for the number of heads, and <code>d_k</code> for the per-head dimension.</p>
+
+<h2 id="scaled-dot-product-attention">Scaled Dot-Product Attention</h2>
+
+<p>Attention lets every token gather information from earlier tokens. Each token produces a <em>query</em> (what it is looking for), a <em>key</em> (what it offers), and a <em>value</em> (what it passes on if chosen). Stacking these into matrices $Q$, $K$, and $V$, attention computes (Vaswani et al., 2017)</p>
+
+\[\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}} + M\right) V\]
+
+<p>In words: score every query against every key with a dot product, divide by $\sqrt{d_k}$ so the scores do not grow with the head dimension $d_k$, add a mask $M$ that is $-\infty$ wherever a query would look into the future, turn each row of scores into weights with softmax, and take that weighted average of the values. The mask is what makes a decoder <em>causal</em>: the token at position $i$ can attend only to positions $0$ through $i$.</p>
+
+<p><strong>Interview question:</strong> How do you implement causal scaled dot-product attention from scratch, and how do you check it matches PyTorch’s fused kernel?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">math</span>
+<span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn</span> <span class="k">as</span> <span class="n">nn</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="bp">True</span><span class="p">):</span>
+    <span class="s">"""Scaled dot-product attention.
+    Q: (B, H, T_q, d_k)   K, V: (B, H, T_k, d_k)
+    """</span>
+    <span class="n">d_k</span> <span class="o">=</span> <span class="n">Q</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">Q</span> <span class="o">@</span> <span class="n">K</span><span class="p">.</span><span class="n">transpose</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="p">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d_k</span><span class="p">)</span>        <span class="c1"># (B, H, T_q, T_k)
+</span>    <span class="k">if</span> <span class="n">causal</span><span class="p">:</span>
+        <span class="n">T_q</span><span class="p">,</span> <span class="n">T_k</span> <span class="o">=</span> <span class="n">Q</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">),</span> <span class="n">K</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">)</span>
+        <span class="c1"># Query i sits at absolute position (T_k - T_q + i); it may see keys up to there
+</span>        <span class="n">allowed</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">ones</span><span class="p">(</span><span class="n">T_q</span><span class="p">,</span> <span class="n">T_k</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="p">.</span><span class="nb">bool</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">Q</span><span class="p">.</span><span class="n">device</span><span class="p">).</span><span class="n">tril</span><span class="p">(</span><span class="n">diagonal</span><span class="o">=</span><span class="n">T_k</span> <span class="o">-</span> <span class="n">T_q</span><span class="p">)</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="n">scores</span><span class="p">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">allowed</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="s">"-inf"</span><span class="p">))</span>
+    <span class="n">weights</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>                       <span class="c1"># each row sums to 1
+</span>    <span class="k">return</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">V</span><span class="p">,</span> <span class="n">weights</span>                               <span class="c1"># (B, H, T_q, d_k)
+</span>
+<span class="n">batch_size</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">d_k</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">16</span>
+<span class="n">Q</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">d_k</span><span class="p">)</span>
+<span class="n">K</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">d_k</span><span class="p">)</span>
+<span class="n">V</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">d_k</span><span class="p">)</span>
+
+<span class="n">out</span><span class="p">,</span> <span class="n">weights</span> <span class="o">=</span> <span class="n">attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"output:"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">out</span><span class="p">.</span><span class="n">shape</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"first head, rounded weights:</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span> <span class="n">weights</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">].</span><span class="nb">round</span><span class="p">(</span><span class="n">decimals</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+
+<span class="n">reference</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">scaled_dot_product_attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">is_causal</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"matches F.scaled_dot_product_attention"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">output: (2, 4, 6, 16)
+first head, rounded weights:
+ tensor([[1.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000],
+        [0.3000, 0.7000, 0.0000, 0.0000, 0.0000, 0.0000],
+        [0.0900, 0.1500, 0.7600, 0.0000, 0.0000, 0.0000],
+        [0.2100, 0.0800, 0.1300, 0.5900, 0.0000, 0.0000],
+        [0.0600, 0.0900, 0.7100, 0.0500, 0.0900, 0.0000],
+        [0.1700, 0.0300, 0.0100, 0.3300, 0.1100, 0.3600]])
+matches F.scaled_dot_product_attention
+</code></pre>
+
+<p>The weight matrix is lower-triangular: the first token can only attend to itself, so its row is <code>[1, 0, 0, ...]</code>, and every row sums to 1. The assert confirms that our function and <code>F.scaled_dot_product_attention</code> agree to within <code>1e-6</code>.</p>
+
+<p>The mask uses <code>tril(diagonal=T_k - T_q)</code> instead of a plain <code>tril</code>. When the queries and keys have the same length, the two are identical. When there are fewer queries than keys, as during KV-cache decoding in Part 5, the offset lines each query up with its true position. <code>F.scaled_dot_product_attention</code> with <code>is_causal=True</code> aligns its mask to the top-left corner instead, so a single new query would see only the first key. Pass it <code>is_causal=False</code> when decoding one token at a time against a cache.</p>
+
+<blockquote>
+  <p><strong>Note:</strong> On a GPU, <code>F.scaled_dot_product_attention</code> dispatches to fused kernels such as FlashAttention, which never store the full $T \times T$ score matrix. Write attention by hand in an interview to show you understand it, and call the fused function in real code.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> How do you turn this into multi-head attention, and how would you prove the module is causal without a reference implementation? The next block answers it.</p>
+
+<h2 id="multi-head-attention">Multi-Head Attention</h2>
+
+<p>One attention pattern per layer would force every relationship (syntax, coreference, position) through the same weights. <em>Multi-head attention</em> splits the model dimension $d_{\text{model}}$ into $H$ heads of size $d_k = d_{\text{model}} / H$, runs attention in each head independently, concatenates the results, and mixes them with an output projection $W_O$. The split is only a reshape, so it costs no extra parameters.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">MultiHeadAttention</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="k">assert</span> <span class="n">d_model</span> <span class="o">%</span> <span class="n">n_heads</span> <span class="o">==</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">n_heads</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span> <span class="o">=</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">d_model</span> <span class="o">//</span> <span class="n">n_heads</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">W_q</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">W_k</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">W_v</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">W_o</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">split_heads</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>                                 <span class="c1"># (B, T, d_model) -&gt; (B, H, T, d_k)
+</span>        <span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">x</span><span class="p">.</span><span class="n">shape</span>
+        <span class="k">return</span> <span class="n">x</span><span class="p">.</span><span class="n">view</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">n_heads</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">).</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">d_model</span> <span class="o">=</span> <span class="n">x</span><span class="p">.</span><span class="n">shape</span>
+        <span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">split_heads</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">W_q</span><span class="p">(</span><span class="n">x</span><span class="p">)),</span> <span class="bp">self</span><span class="p">.</span><span class="n">split_heads</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">W_k</span><span class="p">(</span><span class="n">x</span><span class="p">)),</span> <span class="bp">self</span><span class="p">.</span><span class="n">split_heads</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">W_v</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+        <span class="n">out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>              <span class="c1"># (B, H, T, d_k)
+</span>        <span class="n">out</span> <span class="o">=</span> <span class="n">out</span><span class="p">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">).</span><span class="n">contiguous</span><span class="p">().</span><span class="n">view</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span>   <span class="c1"># concatenate heads
+</span>        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">W_o</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+
+<span class="n">mha</span> <span class="o">=</span> <span class="n">MultiHeadAttention</span><span class="p">(</span><span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>                                     <span class="c1"># (B, T, d_model)
+</span><span class="n">y</span> <span class="o">=</span> <span class="n">mha</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"MHA output:"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">y</span><span class="p">.</span><span class="n">shape</span><span class="p">))</span>
+
+<span class="c1"># Causality check: changing the last token must not change earlier outputs
+</span><span class="n">x_changed</span> <span class="o">=</span> <span class="n">x</span><span class="p">.</span><span class="n">clone</span><span class="p">()</span>
+<span class="n">x_changed</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">mha</span><span class="p">(</span><span class="n">x_changed</span><span class="p">)[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">y</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"MHA is causal"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">MHA output: (2, 6, 64)
+MHA is causal
+</code></pre>
+
+<p>The causality test is a debugging tool to memorize: perturb a future token and assert that no earlier output moves. The <code>.contiguous()</code> call is required, because <code>transpose</code> returns a view with rearranged strides, and <code>view</code> refuses to reshape a tensor whose memory is not laid out contiguously. You can use <code>.reshape</code> instead, which copies when needed.</p>
+
+<p><strong>Follow-up:</strong> With full multi-head attention, a 70B model’s KV cache would take about 10.74 GB for one 4,096-token sequence. How would you shrink it without changing the rest of the architecture? The next block answers it.</p>
+
+<h2 id="grouped-query-attention">Grouped-Query Attention</h2>
+
+<p>During generation, every layer stores the keys and values of every past token (the KV cache, covered in Chapter 13). With one key and one value vector per head, that cache dominates GPU memory at long context. <em>Grouped-query attention</em> (GQA) keeps all $H$ query heads but uses only $H_{kv} &lt; H$ key-value heads, each shared by a group of $H / H_{kv}$ query heads (Ainslie et al., 2023). With $H_{kv} = 1$ it becomes <em>multi-query attention</em>, and with $H_{kv} = H$ it is ordinary multi-head attention.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">GroupedQueryAttention</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="s">"""n_kv_heads &lt; n_heads: each K/V head is shared by n_heads // n_kv_heads query heads."""</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="k">assert</span> <span class="n">n_heads</span> <span class="o">%</span> <span class="n">n_kv_heads</span> <span class="o">==</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">n_heads</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">n_kv_heads</span> <span class="o">=</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">n_kv_heads</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span> <span class="o">=</span> <span class="n">d_model</span> <span class="o">//</span> <span class="n">n_heads</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">W_q</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span> <span class="o">*</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">W_k</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">n_kv_heads</span> <span class="o">*</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>   <span class="c1"># smaller
+</span>        <span class="bp">self</span><span class="p">.</span><span class="n">W_v</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">n_kv_heads</span> <span class="o">*</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>   <span class="c1"># smaller
+</span>        <span class="bp">self</span><span class="p">.</span><span class="n">W_o</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">n_heads</span> <span class="o">*</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">project</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>                                     <span class="c1"># x: (B, T, d_model)
+</span>        <span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">x</span><span class="p">.</span><span class="n">shape</span>
+        <span class="n">Q</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">W_q</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="n">view</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">n_heads</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">).</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>     <span class="c1"># (B, H, T, d_k)
+</span>        <span class="n">K</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">W_k</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="n">view</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">n_kv_heads</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">).</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># (B, H_kv, T, d_k)
+</span>        <span class="n">V</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">W_v</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="n">view</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">n_kv_heads</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">).</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">project</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">group_size</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">n_heads</span> <span class="o">//</span> <span class="bp">self</span><span class="p">.</span><span class="n">n_kv_heads</span>
+        <span class="n">K</span> <span class="o">=</span> <span class="n">K</span><span class="p">.</span><span class="n">repeat_interleave</span><span class="p">(</span><span class="n">group_size</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>                             <span class="c1"># (B, H, T, d_k)
+</span>        <span class="n">V</span> <span class="o">=</span> <span class="n">V</span><span class="p">.</span><span class="n">repeat_interleave</span><span class="p">(</span><span class="n">group_size</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">W_o</span><span class="p">(</span><span class="n">out</span><span class="p">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">).</span><span class="n">flatten</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>                        <span class="c1"># (B, T, H * d_k)
+</span>
+<span class="n">gqa</span> <span class="o">=</span> <span class="n">GroupedQueryAttention</span><span class="p">(</span><span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"GQA output:"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">gqa</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="n">shape</span><span class="p">))</span>
+<span class="n">kv_params</span> <span class="o">=</span> <span class="n">gqa</span><span class="p">.</span><span class="n">W_k</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">+</span> <span class="n">gqa</span><span class="p">.</span><span class="n">W_v</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"K/V projection parameters: GQA=</span><span class="si">{</span><span class="n">kv_params</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s">  MHA=</span><span class="si">{</span><span class="n">mha</span><span class="p">.</span><span class="n">W_k</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">+</span> <span class="n">mha</span><span class="p">.</span><span class="n">W_v</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># With n_kv_heads == n_heads, GQA is exactly MHA
+</span><span class="n">gqa_as_mha</span> <span class="o">=</span> <span class="n">GroupedQueryAttention</span><span class="p">(</span><span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">gqa_as_mha</span><span class="p">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">mha</span><span class="p">.</span><span class="n">state_dict</span><span class="p">())</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">gqa_as_mha</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">mha</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
+
+<span class="c1"># PyTorch's fused kernel can do the head sharing itself (enable_gqa, PyTorch 2.5+)
+</span><span class="n">fused</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">scaled_dot_product_attention</span><span class="p">(</span><span class="o">*</span><span class="n">gqa</span><span class="p">.</span><span class="n">project</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">is_causal</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">enable_gqa</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">gqa</span><span class="p">.</span><span class="n">W_o</span><span class="p">(</span><span class="n">fused</span><span class="p">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">).</span><span class="n">flatten</span><span class="p">(</span><span class="mi">2</span><span class="p">)),</span> <span class="n">gqa</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"GQA checks passed"</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">kv_cache_gb</span><span class="p">(</span><span class="n">n_layers</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="p">,</span> <span class="n">d_head</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">bytes_per_value</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="c1"># 2 tensors (K and V) per layer, one d_head vector per KV head per token
+</span>    <span class="k">return</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">n_layers</span> <span class="o">*</span> <span class="n">n_kv_heads</span> <span class="o">*</span> <span class="n">d_head</span> <span class="o">*</span> <span class="n">seq_len</span> <span class="o">*</span> <span class="n">bytes_per_value</span> <span class="o">/</span> <span class="mf">1e9</span>
+
+<span class="c1"># Llama-2-70B-like shape: 80 layers, head dim 128, 64 query heads, 8 KV heads, fp16
+</span><span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"MHA (64 KV heads), 4K tokens: </span><span class="si">{</span><span class="n">kv_cache_gb</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s"> GB"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"GQA ( 8 KV heads), 4K tokens: </span><span class="si">{</span><span class="n">kv_cache_gb</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s"> GB"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">GQA output: (2, 6, 64)
+K/V projection parameters: GQA=4,096  MHA=8,192
+GQA checks passed
+MHA (64 KV heads), 4K tokens: 10.74 GB
+GQA ( 8 KV heads), 4K tokens: 1.34 GB
+</code></pre>
+
+<p>The last two lines reproduce the per-sequence cache sizes from Chapter 13: an 8× smaller cache for the same 4,096-token sequence. The <code>repeat_interleave</code> is there for clarity. Real kernels avoid materializing the repeated keys, which is what <code>enable_gqa=True</code> does. The memory saving comes from <em>storing</em> only $H_{kv}$ heads in the cache, which Part 5’s KV-cache code does by caching the tensors before the repeat. Keeping the projections in one <code>project</code> method also means <code>RoPEAttention</code>, in the MiniGPT section below, only has to override that method.</p>
+
+<p><strong>Follow-up:</strong> Attention by itself is order-blind. How do you make the model tell “cat sat” from “sat cat”? The next block answers it.</p>
+
+<h2 id="rotary-position-embeddings">Rotary Position Embeddings</h2>
+
+<p>Attention by itself has no notion of order: in a single layer, shuffle the earlier tokens and the last token’s output is unchanged. The original transformer fixed this by adding sinusoidal vectors to the embeddings (Chapter 7). <em>Rotary position embeddings</em> (RoPE) instead rotate each query and key according to its position (Su et al., 2021). The head dimension is split into pairs $(x_{2i}, x_{2i+1})$, and each pair is rotated by the angle $m \theta_i$, where $m$ is the token’s position and $\theta_i = 10000^{-2i/d_k}$ is a frequency that decreases along the vector:</p>
+
+\[\begin{pmatrix} x'_{2i} \\ x'_{2i+1} \end{pmatrix} =
+\begin{pmatrix} \cos m\theta_i &amp; -\sin m\theta_i \\ \sin m\theta_i &amp; \cos m\theta_i \end{pmatrix}
+\begin{pmatrix} x_{2i} \\ x_{2i+1} \end{pmatrix}\]
+
+<p>Because rotating $q$ by angle $m\theta$ and $k$ by angle $n\theta$ leaves a dot product that depends only on the difference $(m - n)\theta$, the attention score depends on how far apart two tokens are, not on where they sit in the sequence. Position enters the dot product directly instead of being added to the input. The code checks both properties: rotation keeps vector lengths, and two query-key pairs the same distance apart get the same score.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">rope_angles</span><span class="p">(</span><span class="n">d_k</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mf">10000.0</span><span class="p">):</span>
+    <span class="s">"""cos and sin tables of shape (max_seq_len, d_k // 2)."""</span>
+    <span class="n">freqs</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">base</span> <span class="o">**</span> <span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">d_k</span><span class="p">,</span> <span class="mi">2</span><span class="p">).</span><span class="nb">float</span><span class="p">()</span> <span class="o">/</span> <span class="n">d_k</span><span class="p">))</span>   <span class="c1"># (d_k/2,) fast to slow
+</span>    <span class="n">positions</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">arange</span><span class="p">(</span><span class="n">max_seq_len</span><span class="p">).</span><span class="nb">float</span><span class="p">()</span>                     <span class="c1"># (max_seq_len,)
+</span>    <span class="n">angles</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">outer</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">freqs</span><span class="p">)</span>                            <span class="c1"># (max_seq_len, d_k/2)
+</span>    <span class="k">return</span> <span class="n">angles</span><span class="p">.</span><span class="n">cos</span><span class="p">(),</span> <span class="n">angles</span><span class="p">.</span><span class="n">sin</span><span class="p">()</span>
+
+<span class="k">def</span> <span class="nf">apply_rope</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span><span class="p">,</span> <span class="n">start_pos</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+    <span class="s">"""Rotate each pair (x[2i], x[2i+1]) of x: (B, H, T, d_k) by its position's angle."""</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">x</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span> <span class="o">=</span> <span class="n">cos</span><span class="p">[</span><span class="n">start_pos</span><span class="p">:</span><span class="n">start_pos</span> <span class="o">+</span> <span class="n">T</span><span class="p">],</span> <span class="n">sin</span><span class="p">[</span><span class="n">start_pos</span><span class="p">:</span><span class="n">start_pos</span> <span class="o">+</span> <span class="n">T</span><span class="p">]</span>   <span class="c1"># (T, d_k/2)
+</span>    <span class="n">x_even</span><span class="p">,</span> <span class="n">x_odd</span> <span class="o">=</span> <span class="n">x</span><span class="p">[...,</span> <span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">],</span> <span class="n">x</span><span class="p">[...,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span>                              <span class="c1"># (B, H, T, d_k/2)
+</span>    <span class="n">rotated_even</span> <span class="o">=</span> <span class="n">x_even</span> <span class="o">*</span> <span class="n">cos</span> <span class="o">-</span> <span class="n">x_odd</span> <span class="o">*</span> <span class="n">sin</span>
+    <span class="n">rotated_odd</span> <span class="o">=</span> <span class="n">x_even</span> <span class="o">*</span> <span class="n">sin</span> <span class="o">+</span> <span class="n">x_odd</span> <span class="o">*</span> <span class="n">cos</span>
+    <span class="k">return</span> <span class="n">torch</span><span class="p">.</span><span class="n">stack</span><span class="p">([</span><span class="n">rotated_even</span><span class="p">,</span> <span class="n">rotated_odd</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">).</span><span class="n">flatten</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">)</span>    <span class="c1"># (B, H, T, d_k)
+</span>
+<span class="n">d_k</span> <span class="o">=</span> <span class="mi">16</span>
+<span class="n">cos</span><span class="p">,</span> <span class="n">sin</span> <span class="o">=</span> <span class="n">rope_angles</span><span class="p">(</span><span class="n">d_k</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="o">=</span><span class="mi">128</span><span class="p">)</span>
+
+<span class="c1"># Rotation preserves length
+</span><span class="n">q</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">d_k</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">apply_rope</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span><span class="p">).</span><span class="n">norm</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">),</span> <span class="n">q</span><span class="p">.</span><span class="n">norm</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)</span>
+
+<span class="c1"># The key property: the score depends only on the distance between positions
+</span><span class="k">def</span> <span class="nf">rotated_score</span><span class="p">(</span><span class="n">q_vec</span><span class="p">,</span> <span class="n">k_vec</span><span class="p">,</span> <span class="n">q_pos</span><span class="p">,</span> <span class="n">k_pos</span><span class="p">):</span>
+    <span class="n">q_rot</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">q_vec</span><span class="p">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span><span class="p">,</span> <span class="n">start_pos</span><span class="o">=</span><span class="n">q_pos</span><span class="p">)</span>
+    <span class="n">k_rot</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">k_vec</span><span class="p">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span><span class="p">,</span> <span class="n">start_pos</span><span class="o">=</span><span class="n">k_pos</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">q_rot</span> <span class="o">*</span> <span class="n">k_rot</span><span class="p">).</span><span class="nb">sum</span><span class="p">().</span><span class="n">item</span><span class="p">()</span>
+
+<span class="n">q_vec</span><span class="p">,</span> <span class="n">k_vec</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">d_k</span><span class="p">),</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">d_k</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"positions (5, 2):   </span><span class="si">{</span><span class="n">rotated_score</span><span class="p">(</span><span class="n">q_vec</span><span class="p">,</span> <span class="n">k_vec</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"positions (45, 42): </span><span class="si">{</span><span class="n">rotated_score</span><span class="p">(</span><span class="n">q_vec</span><span class="p">,</span> <span class="n">k_vec</span><span class="p">,</span> <span class="mi">45</span><span class="p">,</span> <span class="mi">42</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"positions (5, 4):   </span><span class="si">{</span><span class="n">rotated_score</span><span class="p">(</span><span class="n">q_vec</span><span class="p">,</span> <span class="n">k_vec</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">rotated_score</span><span class="p">(</span><span class="n">q_vec</span><span class="p">,</span> <span class="n">k_vec</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="n">rotated_score</span><span class="p">(</span><span class="n">q_vec</span><span class="p">,</span> <span class="n">k_vec</span><span class="p">,</span> <span class="mi">45</span><span class="p">,</span> <span class="mi">42</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mf">1e-4</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">positions (5, 2):   -0.7670
+positions (45, 42): -0.7670
+positions (5, 4):   1.1148
+</code></pre>
+
+<p>Pairs (5, 2) and (45, 42) are both three tokens apart, so they get identical scores; a different distance gives a different score. RoPE is applied to queries and keys only, never to values, and it is applied inside every attention layer rather than once at the input. The <code>start_pos</code> argument matters at inference time: a token generated at position 40 must be rotated by angle $40\theta_i$ even though it is processed alone. Chapter 14 builds on these frequencies to explain how position interpolation and YaRN stretch a model’s context window.</p>
+
+<blockquote>
+  <p><strong>Note:</strong> Some implementations, including Hugging Face’s Llama code, pair dimension $i$ with dimension $i + d_k/2$ (“rotate half”) instead of interleaving adjacent pairs. Both are valid rotations, but weights trained with one layout give wrong results with the other, which is a classic bug when porting checkpoints.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> Why does <code>apply_rope</code> take a <code>start_pos</code> argument, and what breaks without it? Question 4 below answers it.</p>
+
+<h2 id="rmsnorm-and-the-swiglu-feed-forward-network">RMSNorm and the SwiGLU Feed-Forward Network</h2>
+
+<p>Modern decoders normalize the input of each sublayer with <em>RMSNorm</em> (Zhang and Sennrich, 2019). LayerNorm subtracts the mean and divides by the standard deviation; RMSNorm skips the mean and divides by the root mean square:</p>
+
+\[\text{RMSNorm}(x) = \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^{d} x_i^2 + \epsilon}} \odot g\]
+
+<p>Here $d$ is the model dimension, $\epsilon$ is a small constant that prevents division by zero, $g$ is a learned per-dimension gain, and $\odot$ is element-wise multiplication. It does one fewer reduction than LayerNorm and matches LayerNorm’s quality in transformers.</p>
+
+<p>The feed-forward network processes each token independently. Llama-style models use <em>SwiGLU</em> (Shazeer, 2020): one projection is passed through the SiLU activation, $\mathrm{SiLU}(z) = z \cdot \sigma(z)$, and acts as a gate that multiplies a second projection element by element before a third projection maps back down. Three matrices instead of two would add parameters, so the hidden width shrinks from $4d$ to about $\tfrac{8}{3}d$ to keep the count comparable.</p>
+
+<p><strong>Interview question:</strong> How do you implement RMSNorm and a SwiGLU feed-forward layer, and how does SwiGLU’s parameter count compare with a classic 4× MLP?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">RMSNorm</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">eps</span> <span class="o">=</span> <span class="n">eps</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">weight</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">ones</span><span class="p">(</span><span class="n">d_model</span><span class="p">))</span>       <span class="c1"># learnable per-dimension gain
+</span>
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>                                     <span class="c1"># x: (..., d_model)
+</span>        <span class="n">rms</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">x</span><span class="p">.</span><span class="nb">pow</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">mean</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="p">.</span><span class="n">eps</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">x</span> <span class="o">/</span> <span class="n">rms</span> <span class="o">*</span> <span class="bp">self</span><span class="p">.</span><span class="n">weight</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span> <span class="o">*</span> <span class="mi">5</span> <span class="o">+</span> <span class="mi">3</span>                             <span class="c1"># large, shifted activations
+</span><span class="n">norm</span> <span class="o">=</span> <span class="n">RMSNorm</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"RMS before: </span><span class="si">{</span><span class="n">x</span><span class="p">.</span><span class="nb">pow</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">mean</span><span class="p">().</span><span class="n">sqrt</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">   after: </span><span class="si">{</span><span class="n">norm</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="nb">pow</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">mean</span><span class="p">().</span><span class="n">sqrt</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">norm</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">nn</span><span class="p">.</span><span class="n">RMSNorm</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)(</span><span class="n">x</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)</span>   <span class="c1"># built in since PyTorch 2.4
+</span>
+<span class="k">class</span> <span class="nc">SwiGLUFFN</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">d_ff</span><span class="o">=</span><span class="bp">None</span><span class="p">,</span> <span class="n">multiple_of</span><span class="o">=</span><span class="mi">64</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">d_ff</span> <span class="ow">is</span> <span class="bp">None</span><span class="p">:</span>                                      <span class="c1"># about (8/3) * d_model, rounded up
+</span>            <span class="n">d_ff</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">8</span> <span class="o">*</span> <span class="n">d_model</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
+            <span class="n">d_ff</span> <span class="o">=</span> <span class="n">multiple_of</span> <span class="o">*</span> <span class="p">((</span><span class="n">d_ff</span> <span class="o">+</span> <span class="n">multiple_of</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">multiple_of</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">w_gate</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_ff</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">w_up</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_ff</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">w_down</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_ff</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>                                     <span class="c1"># (B, T, d_model)
+</span>        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">w_down</span><span class="p">(</span><span class="n">F</span><span class="p">.</span><span class="n">silu</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">w_gate</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="o">*</span> <span class="bp">self</span><span class="p">.</span><span class="n">w_up</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+
+<span class="n">ffn</span> <span class="o">=</span> <span class="n">SwiGLUFFN</span><span class="p">(</span><span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"d_ff ="</span><span class="p">,</span> <span class="n">ffn</span><span class="p">.</span><span class="n">w_up</span><span class="p">.</span><span class="n">out_features</span><span class="p">,</span> <span class="s">" output:"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">ffn</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="n">shape</span><span class="p">))</span>
+<span class="n">classic_ffn_params</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="mi">64</span> <span class="o">*</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="mi">64</span><span class="p">)</span>                        <span class="c1"># two matrices, 4x expansion
+</span><span class="n">swiglu_params</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">ffn</span><span class="p">.</span><span class="n">parameters</span><span class="p">())</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"classic 4x FFN params: </span><span class="si">{</span><span class="n">classic_ffn_params</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s">   SwiGLU params: </span><span class="si">{</span><span class="n">swiglu_params</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">RMS before: 5.85   after: 1.00
+d_ff = 192  output: (2, 6, 64)
+classic 4x FFN params: 32,768   SwiGLU params: 36,864
+</code></pre>
+
+<p>Our RMSNorm matches <code>nn.RMSNorm</code> and brings the activations to unit RMS. The 192 is $\tfrac{8}{3} \times 64 \approx 171$ rounded up to a multiple of 64, which keeps matrix shapes hardware-friendly and makes the SwiGLU count slightly larger than the classic one here. If you call the built-in <code>nn.RMSNorm</code> without an <code>eps</code>, it falls back to a machine epsilon (about <code>1.2e-7</code> for <code>float32</code>) rather than <code>1e-6</code>, so pass <code>eps</code> explicitly when you need to match a checkpoint.</p>
+
+<p><strong>Follow-up:</strong> How do you assemble these pieces into a decoder block and a complete model, and how do you sanity-check it before training? The next block answers it.</p>
+
+<h2 id="a-decoder-block-and-minigpt">A Decoder Block and MiniGPT</h2>
+
+<p>A decoder block has exactly two sublayers, attention and the feed-forward network, each wrapped with a normalization and a residual connection. In the <em>pre-norm</em> layout used by modern LLMs, the normalization sits inside the residual branch, $h = x + \text{Attn}(\text{Norm}(x))$, so the residual path from input to output stays an unmodified sum. That clean path is what lets gradients flow through dozens of layers.</p>
+
+<p>The model then stacks blocks between a token embedding and an output projection (the <em>LM head</em>) that maps each position back to vocabulary logits. <code>nn.Embedding</code> is a lookup table with one learned row per token id, and <code>nn.ModuleList</code> registers the blocks so <code>model.parameters()</code> finds their weights.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">RoPEAttention</span><span class="p">(</span><span class="n">GroupedQueryAttention</span><span class="p">):</span>
+    <span class="s">"""GQA with rotary position embeddings applied to queries and keys."""</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="p">)</span>
+        <span class="n">cos</span><span class="p">,</span> <span class="n">sin</span> <span class="o">=</span> <span class="n">rope_angles</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">d_k</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">register_buffer</span><span class="p">(</span><span class="s">"cos"</span><span class="p">,</span> <span class="n">cos</span><span class="p">,</span> <span class="n">persistent</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">register_buffer</span><span class="p">(</span><span class="s">"sin"</span><span class="p">,</span> <span class="n">sin</span><span class="p">,</span> <span class="n">persistent</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">project</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>                                     <span class="c1"># forward() is inherited from GQA
+</span>        <span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span> <span class="o">=</span> <span class="nb">super</span><span class="p">().</span><span class="n">project</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">cos</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">sin</span><span class="p">),</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">cos</span><span class="p">,</span> <span class="bp">self</span><span class="p">.</span><span class="n">sin</span><span class="p">),</span> <span class="n">V</span>
+
+<span class="k">class</span> <span class="nc">TransformerBlock</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="s">"""Pre-norm decoder block: x + Attn(Norm(x)), then h + FFN(Norm(h))."""</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">attn_norm</span> <span class="o">=</span> <span class="n">RMSNorm</span><span class="p">(</span><span class="n">d_model</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">attn</span> <span class="o">=</span> <span class="n">RoPEAttention</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">ffn_norm</span> <span class="o">=</span> <span class="n">RMSNorm</span><span class="p">(</span><span class="n">d_model</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">ffn</span> <span class="o">=</span> <span class="n">SwiGLUFFN</span><span class="p">(</span><span class="n">d_model</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">h</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="bp">self</span><span class="p">.</span><span class="n">attn</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">attn_norm</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">h</span> <span class="o">+</span> <span class="bp">self</span><span class="p">.</span><span class="n">ffn</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">ffn_norm</span><span class="p">(</span><span class="n">h</span><span class="p">))</span>
+
+<span class="k">class</span> <span class="nc">MiniGPT</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n_heads</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="o">=</span><span class="mi">128</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">token_emb</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Embedding</span><span class="p">(</span><span class="n">vocab_size</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">layers</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">ModuleList</span><span class="p">(</span>
+            <span class="n">TransformerBlock</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">n_heads</span><span class="p">,</span> <span class="n">n_kv_heads</span><span class="p">,</span> <span class="n">max_seq_len</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_layers</span><span class="p">))</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">norm</span> <span class="o">=</span> <span class="n">RMSNorm</span><span class="p">(</span><span class="n">d_model</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">lm_head</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token_ids</span><span class="p">):</span>                             <span class="c1"># (B, T)
+</span>        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">token_emb</span><span class="p">(</span><span class="n">token_ids</span><span class="p">)</span>                         <span class="c1"># (B, T, d_model)
+</span>        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">.</span><span class="n">layers</span><span class="p">:</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">lm_head</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">norm</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>                     <span class="c1"># (B, T, vocab_size)
+</span>
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">12</span><span class="p">))</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"logits:"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">logits</span><span class="p">.</span><span class="n">shape</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"parameters: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">())</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">named_children</span><span class="p">():</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"  </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="mi">10</span><span class="n">s</span><span class="si">}</span><span class="s"> </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">child</span><span class="p">.</span><span class="n">parameters</span><span class="p">())</span><span class="si">:</span><span class="o">&gt;</span><span class="mi">8</span><span class="p">,</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># Untrained, the loss should be close to ln(vocab_size)
+</span><span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1000</span><span class="p">),</span> <span class="n">tokens</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"initial loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s"> vs ln(1000) = </span><span class="si">{</span><span class="n">math</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># Swapping two earlier tokens changes the last prediction
+</span><span class="n">swapped</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">.</span><span class="n">clone</span><span class="p">()</span>
+<span class="n">swapped</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]</span> <span class="o">=</span> <span class="n">swapped</span><span class="p">[:,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"order-sensitive:"</span><span class="p">,</span> <span class="ow">not</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">swapped</span><span class="p">)[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">logits</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">))</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">logits: (2, 12, 1000)
+parameters: 226,624
+  token_emb    64,000
+  layers       98,560
+  norm             64
+  lm_head      64,000
+initial loss 6.85 vs ln(1000) = 6.91
+order-sensitive: True
+</code></pre>
+
+<p>Three details stand out. First, the cos and sin tables are registered as buffers with <code>persistent=False</code>, so they move with <code>model.to(device)</code> but are not saved in the <code>state_dict</code>, because they can be recomputed. Second, the embedding and LM head hold more than half of this toy model’s parameters; at Llama scale, the blocks dominate instead. Third, the loss on the shifted sequence, <code>logits[:, :-1]</code> against <code>tokens[:, 1:]</code>, is the next-token objective that Part 4 trains.</p>
+
+<p>Be careful what the order test proves. A single attention layer without position information is order-blind at the last position, but a causal stack of two or more layers is not, because the mask itself lets position 1 see a token that position 0 cannot. Switch RoPE off in this 2-layer model (fill <code>cos</code> with 1 and <code>sin</code> with 0) and the test still prints <code>True</code>; the check that isolates RoPE is the relative-score test in the RoPE section. The <code>atol=1e-5</code> matters too: reordering changes the order of a floating-point sum, so with the default tolerance even an order-blind layer would look order-sensitive.</p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> When asked to write a transformer block, say the structure out loud before you type: “two sublayers, each <code>x + sublayer(norm(x))</code>, attention mixes across positions and the FFN works per position.” Then write attention with shape comments. Interviewers grade the shapes and the mask more than the syntax.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> Would you tie the embedding and LM-head weights? How many parameters does that save here, and what does it do to the first loss? The next block answers it.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">copy</span>
+
+<span class="n">tied</span> <span class="o">=</span> <span class="n">copy</span><span class="p">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>                                   <span class="c1"># leave `model` untouched for later parts
+</span><span class="n">tied</span><span class="p">.</span><span class="n">lm_head</span><span class="p">.</span><span class="n">weight</span> <span class="o">=</span> <span class="n">tied</span><span class="p">.</span><span class="n">token_emb</span><span class="p">.</span><span class="n">weight</span>                   <span class="c1"># weight tying (GPT-2 style)
+</span><span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"tied parameters: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">tied</span><span class="p">.</span><span class="n">parameters</span><span class="p">())</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">first_loss</span><span class="p">(</span><span class="n">m</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">m</span><span class="p">(</span><span class="n">tokens</span><span class="p">)[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1000</span><span class="p">),</span> <span class="n">tokens</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)).</span><span class="n">item</span><span class="p">()</span>
+
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"tied initial loss </span><span class="si">{</span><span class="n">first_loss</span><span class="p">(</span><span class="n">tied</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="n">nn</span><span class="p">.</span><span class="n">init</span><span class="p">.</span><span class="n">normal_</span><span class="p">(</span><span class="n">tied</span><span class="p">.</span><span class="n">token_emb</span><span class="p">.</span><span class="n">weight</span><span class="p">,</span> <span class="n">std</span><span class="o">=</span><span class="mf">0.02</span><span class="p">)</span>              <span class="c1"># GPT-2's embedding init
+</span><span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"after std=0.02 init </span><span class="si">{</span><span class="n">first_loss</span><span class="p">(</span><span class="n">tied</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">tied parameters: 162,624
+tied initial loss 63.21
+after std=0.02 init 6.92
+</code></pre>
+
+<p><code>parameters()</code> counts a shared tensor once, so tying removes the LM head’s 64,000 entries, more than a quarter of this toy model. Tying also hands the LM head the embedding’s N(0, 1) initialization, which makes the logits about 14× too large and the first loss 63 instead of about $\ln 1000 \approx 6.91$; GPT-2 initializes the shared matrix with a standard deviation of 0.02 for this reason. GPT-2 ties; larger models such as Llama 2 usually do not, because at their scale the embedding is a small fraction of the total (Chapter 7).</p>
+
+<p><strong>Follow-up:</strong> How would you convince yourself the whole model is correct without a reference implementation? Question 7 below answers it.</p>
+
+<h2 id="summary">Summary</h2>
+
+<p>Attention is a scaled matrix product, a causal mask, a softmax, and a weighted sum, and our version matches <code>F.scaled_dot_product_attention</code> to within floating-point error. Multi-head attention is a reshape into heads plus an output projection. GQA shares each key-value head among several query heads, which shrinks the KV cache by $H / H_{kv}$ and reduces to multi-head attention when $H_{kv} = H$. RoPE rotates queries and keys so attention scores depend on relative distance, and it needs the true position offset during cached decoding. RMSNorm rescales by the root mean square, SwiGLU gates the feed-forward network, and the pre-norm block wraps both in residual connections. Stacked between an embedding and an LM head, these pieces give <code>MiniGPT</code>, which the next three parts train, fine-tune, serve, and align. Tying its LM head to the embedding saves 64,000 parameters, but only with a small initialization does the first loss stay near $\ln V$.</p>
+
+<h2 id="interview-questions-and-answers">Interview Questions and Answers</h2>
+
+<h3 id="thread-1-attention-under-the-microscope">Thread 1: Attention Under the Microscope</h3>
+
+<h4 id="question-1-why-divide-the-attention-scores-by-sqrtd_k">Question 1. Why divide the attention scores by $\sqrt{d_k}$?</h4>
+
+<p>If the entries of $q$ and $k$ are independent with mean 0 and variance 1, their dot product is a sum of $d_k$ such products and has variance $d_k$. With $d_k = 128$, scores have a standard deviation around 11, so softmax puts nearly all its weight on one key. In that saturated regime the gradients through softmax are close to zero for every other key, and learning stalls.</p>
+
+<p>Dividing by $\sqrt{d_k}$ brings the variance back to about 1, regardless of head size. You can check it quickly in PyTorch: <code>(torch.randn(10000, 128) * torch.randn(10000, 128)).sum(-1).std()</code> is about 11.3, and dividing by <code>math.sqrt(128)</code> brings it to about 1.</p>
+
+<h4 id="question-2-you-used-masked_fill-with--inf-what-goes-wrong-if-a-whole-row-is-masked">Question 2. You used <code>masked_fill</code> with <code>-inf</code>. What goes wrong if a whole row is masked?</h4>
+
+<p>Softmax of a row that is entirely <code>-inf</code> computes $0/0$ and returns <code>nan</code>, which then spreads through every later layer and the loss. That is what our hand-written <code>attention()</code> does. PyTorch’s fused <code>F.scaled_dot_product_attention</code> behaves differently: it returns zeros for a fully masked row (we checked PyTorch 2.8 and 2.15 on CPU), so there the symptom is a silent zero vector rather than a <code>nan</code> that crashes training. With a causal mask this cannot happen, because every query can see at least itself. It does happen when you combine a causal mask with a padding mask and a padded query position has no visible real keys, or with left padding where the first positions are all padding.</p>
+
+<p>The common fixes are to make sure every row keeps at least one allowed position (often the diagonal), to use a large negative finite number such as <code>torch.finfo(dtype).min</code> instead of <code>-inf</code>, or to zero the outputs of padded query positions afterward, since their loss is ignored anyway.</p>
+
+<h4 id="question-3-how-does-gqa-change-the-code-and-what-does-it-save">Question 3. How does GQA change the code, and what does it save?</h4>
+
+<p>Only the key and value projections change: they output $H_{kv} \cdot d_k$ features instead of $H \cdot d_k$, and each KV head is expanded (or broadcast by the kernel) to serve $H / H_{kv}$ query heads. The query projection, the attention math, and the output projection are untouched.</p>
+
+<p>The parameter saving is modest, but the KV cache saving is the point: the cache stores $H_{kv}$ heads per layer per token, so a Llama-2-70B-like model with 8 KV heads instead of 64 needs 1.34 GB instead of 10.74 GB for a 4,096-token sequence in <code>float16</code>, as computed above. At long context or large batch, that is the difference between fitting a few requests on a GPU and fitting dozens. Ainslie et al. (2023) also showed that a multi-head checkpoint can be converted to GQA by mean-pooling its KV heads and briefly continuing training (“uptraining”).</p>
+
+<h4 id="question-4-why-does-apply_rope-take-a-start_pos-argument-what-breaks-without-it">Question 4. Why does <code>apply_rope</code> take a <code>start_pos</code> argument? What breaks without it?</h4>
+
+<p>During cached generation, the model processes one new token at a time. Without <code>start_pos</code>, every new token would be rotated as if it were at position 0, so its query and key would carry the wrong position. Relative distances to the cached keys would be wrong, and the outputs would drift away from what the same model produces on the full sequence.</p>
+
+<p>Part 5 tests exactly this: it asserts that generation with a KV cache produces the same tokens as recomputing the whole sequence every step. Forgetting <code>start_pos</code> is one of the bugs that test catches.</p>
+
+<h3 id="thread-2-blocks-and-models">Thread 2: Blocks and Models</h3>
+
+<h4 id="question-5-why-do-modern-llms-use-pre-norm-instead-of-the-original-post-norm-layout">Question 5. Why do modern LLMs use pre-norm instead of the original post-norm layout?</h4>
+
+<p>In post-norm, $x_{l+1} = \text{Norm}(x_l + F(x_l))$, every layer’s output passes through a normalization, so the gradient reaching early layers is rescaled at every step on the way down. Deep post-norm transformers need careful learning-rate warmup to train stably (Xiong et al., 2020). In pre-norm, $x_{l+1} = x_l + F(\text{Norm}(x_l))$, the residual stream is a plain sum from the embedding to the last layer, so there is always an identity path for gradients.</p>
+
+<p>The cost is that the residual stream’s magnitude grows with depth, which is why pre-norm models add one final normalization before the LM head, as <code>MiniGPT</code> does with <code>self.norm</code>.</p>
+
+<h4 id="question-6-count-the-parameters-of-one-transformerblock-in-minigpt">Question 6. Count the parameters of one <code>TransformerBlock</code> in <code>MiniGPT</code>.</h4>
+
+<p>With $d = 64$, 4 query heads, 2 KV heads ($d_k = 16$), and $d_{ff} = 192$: the query and output projections are $64 \times 64$ each (8,192 together), the key and value projections are $64 \times 32$ each (4,096 together), the three SwiGLU matrices are $3 \times 64 \times 192 = 36,864$, and the two RMSNorm gains add 128. That totals 49,280 per block, and two blocks give the 98,560 printed above.</p>
+
+<p>The general shape of the answer matters more than the arithmetic: attention costs about $4d^2$ for multi-head attention (less with GQA), the FFN costs about $8d^2$ for either a $4d$ two-matrix MLP or a $\tfrac{8}{3}d$ SwiGLU, and the two norms add only $2d$. So a block is roughly $12d^2$ parameters, and the FFN holds about two-thirds of them.</p>
+
+<h4 id="question-7-how-would-you-verify-that-your-hand-written-transformer-is-correct-without-a-reference-model">Question 7. How would you verify that your hand-written transformer is correct without a reference model?</h4>
+
+<p>Use properties that must hold. Compare your attention function against <code>F.scaled_dot_product_attention</code> on random inputs. Check causality by perturbing a future token and asserting that earlier outputs do not change. Check reductions: GQA with $H_{kv} = H$ must equal multi-head attention with the same weights. Check that the untrained loss is near $\ln V$. Check RoPE’s relative-position property. Finally, overfit a single small batch: a correct model drives the loss close to zero within a few hundred steps, as Part 4’s loop does when it memorizes a tiny repeated corpus, taking the loss from 3.75 to below 0.1.</p>
+
+<p>These tests are cheap and catch most real bugs, such as transposes in the wrong place, masks with an off-by-one diagonal, or heads concatenated in the wrong order.</p>
+
+<h2 id="references">References</h2>
+
+<p>Ainslie, Joshua, James Lee-Thorp, Michiel de Jong, et al. 2023. “GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints.” Preprint, arXiv, May 22. https://arxiv.org/abs/2305.13245.</p>
+
+<p>Shazeer, Noam. 2020. “GLU Variants Improve Transformer.” Preprint, arXiv, February 12. https://arxiv.org/abs/2002.05202.</p>
+
+<p>Su, Jianlin, Yu Lu, Shengfeng Pan, et al. 2021. “RoFormer: Enhanced Transformer with Rotary Position Embedding.” Preprint, arXiv, April 20. https://arxiv.org/abs/2104.09864.</p>
+
+<p>Vaswani, Ashish, Noam Shazeer, Niki Parmar, et al. 2017. “Attention Is All You Need.” Preprint, arXiv, June 12. https://arxiv.org/abs/1706.03762.</p>
+
+<p>Xiong, Ruibin, Yunchang Yang, Di He, et al. 2020. “On Layer Normalization in the Transformer Architecture.” Preprint, arXiv, February 12. https://arxiv.org/abs/2002.04745.</p>
+
+<p>Zhang, Biao, and Rico Sennrich. 2019. “Root Mean Square Layer Normalization.” Preprint, arXiv, October 16. https://arxiv.org/abs/1910.07467.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>

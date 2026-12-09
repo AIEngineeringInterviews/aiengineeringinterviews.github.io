@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PyTorch Part 2: The Math of LLMs in Code</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="pytorch-part-2-the-math-of-llms-in-code">PyTorch Part 2: The Math of LLMs in Code</h1>
+
+<p>Suppose an interviewer writes <code>logits = [2.1, 0.8, 0.3, -0.5, 0.1]</code> on the whiteboard and says: “These are a model’s scores for the next word after <em>The cat sat on the</em>. Turn them into a prediction, score that prediction, and tell me what happens if I raise the temperature.” All of that fits in about ten lines of PyTorch, but only if you know which function does what and why some of them take logits rather than probabilities.</p>
+
+<p>This page turns the formulas you need most often into small, checked pieces of code: similarity between vectors, softmax and temperature, the sampling rules a model uses to pick a token, cross-entropy and perplexity, KL divergence, and the chain rule behind <code>backward()</code>. It supports Chapter 6 (Machine Learning Foundation), the decoding section of Chapter 13 (LLM Inference), and the KL penalty in Chapter 11 (Alignment). The <a href="math-prerequisite.html">Math Foundations</a> page explains the formulas themselves; here we check them numerically.</p>
+
+<p>It assumes <a href="pytorch-tutorial.html">Part 1</a>. Each code block runs on its own on a CPU, the printed output is pasted from a real run, and the companion notebook <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part2_math.ipynb">part2_math.ipynb</a> has every block. Each block opens with the question an interviewer would ask and closes with the follow-up they would ask next.</p>
+
+<h2 id="similarity-dot-products-and-cosine">Similarity: Dot Products and Cosine</h2>
+
+<p>Almost every comparison in an LLM is a dot product. Attention compares a query with keys, and retrieval compares a question’s embedding with document embeddings. The <em>dot product</em> of two vectors $a$ and $b$ multiplies matching entries and adds them up, $a \cdot b = \sum_i a_i b_i$. It grows when the vectors point the same way, but it also grows with their length. <em>Cosine similarity</em> removes the length by dividing by both norms:</p>
+
+\[\cos(a, b) = \frac{a \cdot b}{\lVert a \rVert \, \lVert b \rVert}\]
+
+<p>Here $\lVert a \rVert$ is the length (L2 norm) of $a$. The result lies between $-1$ (opposite directions) and $1$ (same direction), whatever the vector lengths.</p>
+
+<p><strong>Interview question:</strong> Given embeddings for <em>cat</em>, <em>kitten</em>, and <em>stock</em>, how do you compare them, and how do you get every pairwise cosine similarity with one matrix multiply?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+
+<span class="c1"># Toy 4-dimensional embeddings for three words
+</span><span class="n">cat</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">])</span>
+<span class="n">kitten</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">])</span>
+<span class="n">stock</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">])</span>
+
+<span class="k">print</span><span class="p">(</span><span class="s">"dot(cat, kitten):"</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">dot</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">kitten</span><span class="p">).</span><span class="n">item</span><span class="p">())</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"dot(cat, stock): "</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">dot</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">stock</span><span class="p">).</span><span class="n">item</span><span class="p">())</span>
+
+<span class="c1"># Cosine similarity divides out the vector lengths
+</span><span class="k">print</span><span class="p">(</span><span class="s">"cos(cat, kitten):"</span><span class="p">,</span> <span class="n">F</span><span class="p">.</span><span class="n">cosine_similarity</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">kitten</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">).</span><span class="n">item</span><span class="p">())</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"cos(cat, stock): "</span><span class="p">,</span> <span class="n">F</span><span class="p">.</span><span class="n">cosine_similarity</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">stock</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">).</span><span class="n">item</span><span class="p">())</span>
+
+<span class="c1"># Normalize once, then a matrix multiply gives all cosine similarities at once
+</span><span class="n">words</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">stack</span><span class="p">([</span><span class="n">cat</span><span class="p">,</span> <span class="n">kitten</span><span class="p">,</span> <span class="n">stock</span><span class="p">])</span>          <span class="c1"># (3, 4)
+</span><span class="n">unit</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">words</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>             <span class="c1"># each row has length 1
+</span><span class="n">similarity_matrix</span> <span class="o">=</span> <span class="n">unit</span> <span class="o">@</span> <span class="n">unit</span><span class="p">.</span><span class="n">T</span>                  <span class="c1"># (3, 3)
+</span><span class="k">print</span><span class="p">(</span><span class="n">similarity_matrix</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">similarity_matrix</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">F</span><span class="p">.</span><span class="n">cosine_similarity</span><span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">kitten</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">dot(cat, kitten): 1.4799998998641968
+dot(cat, stock):  0.3400000035762787
+cos(cat, kitten): 0.9866665601730347
+cos(cat, stock):  0.22975069284439087
+tensor([[1.0000, 0.9867, 0.2298],
+        [0.9867, 1.0000, 0.2298],
+        [0.2298, 0.2298, 1.0000]])
+</code></pre>
+
+<p>The last few lines show the pattern you will see again and again: normalize the rows once, and a single matrix multiplication gives every pairwise cosine. Vector databases in Chapter 4 often store normalized embeddings for exactly this reason. Notice also that <code>1.4799998998641968</code> is not exactly 1.48; <code>float32</code> carries about seven significant digits, so compare floats with <code>torch.allclose</code>, never with <code>==</code>.</p>
+
+<p><strong>Follow-up:</strong> A model’s scores for the next word are not similarities but logits. How do you turn them into probabilities, and what does temperature do to them? The next block answers it.</p>
+
+<h2 id="softmax-and-temperature">Softmax and Temperature</h2>
+
+<p>A model’s last layer produces one raw score, or <em>logit</em>, per vocabulary token. <em>Softmax</em> turns logits $z_1, \dots, z_V$ into probabilities:</p>
+
+\[p_i = \frac{e^{z_i / \tau}}{\sum_{j=1}^{V} e^{z_j / \tau}}\]
+
+<p>Read it as “exponentiate every score so it is positive, then divide by the total so they sum to 1.” The <em>temperature</em> $\tau$ divides the logits first (we save $T$ for sequence length). With $\tau &lt; 1$ the gaps between logits grow and the distribution sharpens toward the top token; with $\tau &gt; 1$ the gaps shrink and the distribution flattens. <em>Entropy</em>, $H(p) = -\sum_i p_i \log p_i$, puts one number on that spread: it is 0 nats when one token holds all the probability and $\ln V$ when all $V$ tokens are equally likely ($\ln 5 \approx 1.61$ here).</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+
+<span class="c1"># Next-token logits after "The cat sat on the"
+</span><span class="n">vocab</span> <span class="o">=</span> <span class="p">[</span><span class="s">"mat"</span><span class="p">,</span> <span class="s">"floor"</span><span class="p">,</span> <span class="s">"chair"</span><span class="p">,</span> <span class="s">"dog"</span><span class="p">,</span> <span class="s">"table"</span><span class="p">]</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">2.1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">])</span>
+
+<span class="n">probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">print</span><span class="p">([</span><span class="sa">f</span><span class="s">"</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">probs</span><span class="p">.</span><span class="n">tolist</span><span class="p">()],</span> <span class="sa">f</span><span class="s">"sum = </span><span class="si">{</span><span class="n">probs</span><span class="p">.</span><span class="nb">sum</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">temperature</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]:</span>
+    <span class="n">scaled</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">logits</span> <span class="o">/</span> <span class="n">temperature</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">entropy</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">scaled</span> <span class="o">*</span> <span class="n">scaled</span><span class="p">.</span><span class="n">log</span><span class="p">()).</span><span class="nb">sum</span><span class="p">()</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"τ=</span><span class="si">{</span><span class="n">temperature</span><span class="si">}</span><span class="s">:"</span><span class="p">,</span> <span class="p">[</span><span class="sa">f</span><span class="s">"</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">scaled</span><span class="p">.</span><span class="n">tolist</span><span class="p">()],</span> <span class="sa">f</span><span class="s">"entropy </span><span class="si">{</span><span class="n">entropy</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># Softmax is shift-invariant, which is how it stays numerically stable
+</span><span class="n">big_logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">999.0</span><span class="p">,</span> <span class="mf">998.0</span><span class="p">])</span>
+<span class="n">naive</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">exp</span><span class="p">(</span><span class="n">big_logits</span><span class="p">)</span> <span class="o">/</span> <span class="n">torch</span><span class="p">.</span><span class="n">exp</span><span class="p">(</span><span class="n">big_logits</span><span class="p">).</span><span class="nb">sum</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"naive:"</span><span class="p">,</span> <span class="n">naive</span><span class="p">)</span>                                   <span class="c1"># overflows to nan
+</span><span class="k">print</span><span class="p">(</span><span class="s">"stable:"</span><span class="p">,</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">big_logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>          <span class="c1"># subtracts the max internally
+</span></code></pre></div></div>
+
+<pre><code class="language-text">['0.607', '0.165', '0.100', '0.045', '0.082'] sum = 1.0000
+τ=0.5: ['0.889', '0.066', '0.024', '0.005', '0.016'] entropy 0.47
+τ=1.0: ['0.607', '0.165', '0.100', '0.045', '0.082'] entropy 1.18
+τ=2.0: ['0.389', '0.203', '0.158', '0.106', '0.143'] entropy 1.50
+naive: tensor([nan, nan, nan])
+stable: tensor([0.6652, 0.2447, 0.0900])
+</code></pre>
+
+<p>These are the logits and probabilities of the worked cross-entropy example in Chapter 6, so you can check the book’s arithmetic against them. Entropy rises from 0.47 to 1.50 nats as τ grows, toward the 1.61-nat ceiling for five tokens. The last two lines explain a detail that interviewers like to probe. Adding a constant to every logit does not change softmax, because the constant cancels between the numerator and the denominator. Library softmax subtracts the largest logit before exponentiating, so it never computes $e^{1000}$, which overflows <code>float32</code> to infinity and turns the naive division into <code>nan</code>.</p>
+
+<p><strong>Follow-up:</strong> Now pick the next token. How would you implement greedy, top-k, top-p, and min-p decoding in one function? The next block answers it.</p>
+
+<h2 id="choosing-the-next-token">Choosing the Next Token</h2>
+
+<p>Once you have a distribution, a <em>decoding strategy</em> picks a token from it. Chapter 13 compares these strategies; here is one function that implements all of them.</p>
+
+<ul>
+  <li><strong>Greedy:</strong> always take the most likely token. It is deterministic, and it tends to repeat itself on long outputs.</li>
+  <li><strong>Sampling:</strong> draw a token at random in proportion to its probability.</li>
+  <li><strong>Top-k:</strong> keep only the $k$ most likely tokens, renormalize, then sample.</li>
+  <li><strong>Top-p (nucleus):</strong> keep the smallest set of top tokens whose total probability reaches $p$, renormalize, then sample. Unlike top-k, the size of the kept set adapts: when the model is confident, few tokens survive, and when it is unsure, many do.</li>
+  <li><strong>Min-p:</strong> keep only tokens whose probability is at least a fraction of the top token’s, such as $0.1 \times p_{\max}$. The cutoff also scales with the model’s confidence, and Chapter 13 lists it among common production defaults.</li>
+</ul>
+
+<p>Beam search, which keeps several candidate sequences instead of committing to one token at a time, is the other classic strategy; Chapter 13 explains why it suits translation better than open-ended chat. The filters below return logits, so you can print the exact distribution each one leaves before sampling from it.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">vocab</span> <span class="o">=</span> <span class="p">[</span><span class="s">"mat"</span><span class="p">,</span> <span class="s">"floor"</span><span class="p">,</span> <span class="s">"chair"</span><span class="p">,</span> <span class="s">"dog"</span><span class="p">,</span> <span class="s">"table"</span><span class="p">]</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">2.1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">])</span>
+
+<span class="k">def</span> <span class="nf">filter_logits</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="bp">None</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="bp">None</span><span class="p">,</span> <span class="n">min_p</span><span class="o">=</span><span class="bp">None</span><span class="p">):</span>
+    <span class="s">"""Scale logits (vocab_size,) by temperature and set filtered-out tokens to -inf."""</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">logits</span> <span class="o">/</span> <span class="n">temperature</span>
+    <span class="k">if</span> <span class="n">top_k</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">None</span><span class="p">:</span>
+        <span class="n">kth_largest</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">topk</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">top_k</span><span class="p">).</span><span class="n">values</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">logits</span><span class="p">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="n">logits</span> <span class="o">&lt;</span> <span class="n">kth_largest</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="s">"-inf"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">top_p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">None</span><span class="p">:</span>
+        <span class="n">sorted_logits</span><span class="p">,</span> <span class="n">sorted_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">sort</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">descending</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+        <span class="n">sorted_probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">sorted_logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># Probability mass of all tokens ranked strictly above each token
+</span>        <span class="n">mass_before</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">sorted_probs</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">sorted_probs</span>
+        <span class="n">sorted_logits</span> <span class="o">=</span> <span class="n">sorted_logits</span><span class="p">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="n">mass_before</span> <span class="o">&gt;=</span> <span class="n">top_p</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="s">"-inf"</span><span class="p">))</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="s">"-inf"</span><span class="p">)).</span><span class="n">scatter</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">sorted_ids</span><span class="p">,</span> <span class="n">sorted_logits</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">min_p</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">None</span><span class="p">:</span>                          <span class="c1"># keep tokens with p &gt;= min_p * p_max
+</span>        <span class="n">probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">logits</span><span class="p">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="n">probs</span> <span class="o">&lt;</span> <span class="n">min_p</span> <span class="o">*</span> <span class="n">probs</span><span class="p">.</span><span class="nb">max</span><span class="p">(),</span> <span class="nb">float</span><span class="p">(</span><span class="s">"-inf"</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">logits</span>
+
+<span class="k">def</span> <span class="nf">sample_next_token</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">**</span><span class="n">filters</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">temperature</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>                         <span class="c1"># greedy decoding
+</span>        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">logits</span><span class="p">))</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">filter_logits</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="p">,</span> <span class="o">**</span><span class="n">filters</span><span class="p">),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">multinomial</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">num_samples</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">filters</span> <span class="ow">in</span> <span class="p">[(</span><span class="s">"top_k=2  "</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">)),</span> <span class="p">(</span><span class="s">"top_p=0.8"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">top_p</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)),</span> <span class="p">(</span><span class="s">"min_p=0.1"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">min_p</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))]:</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">filter_logits</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="o">**</span><span class="n">filters</span><span class="p">),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">[</span><span class="sa">f</span><span class="s">"</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">probs</span><span class="p">.</span><span class="n">tolist</span><span class="p">()])</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"greedy:"</span><span class="p">,</span> <span class="n">vocab</span><span class="p">[</span><span class="n">sample_next_token</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)])</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"sampled with top_p=0.8:"</span><span class="p">,</span> <span class="p">[</span><span class="n">vocab</span><span class="p">[</span><span class="n">sample_next_token</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)]</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">)])</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">top_k=2   ['0.786', '0.214', '0.000', '0.000', '0.000']
+top_p=0.8 ['0.695', '0.190', '0.115', '0.000', '0.000']
+min_p=0.1 ['0.636', '0.173', '0.105', '0.000', '0.086']
+greedy: mat
+sampled with top_p=0.8: ['mat', 'floor', 'mat', 'mat', 'mat', 'mat', 'chair', 'mat']
+</code></pre>
+
+<p>Check the top-p row by hand. Sorted, the probabilities are 0.607, 0.165, 0.100, and so on. Before “chair” the running total is $0.607 + 0.165 = 0.772$, still under 0.8, so “chair” stays. Before “table” it is 0.872, so “table” and “dog” go. Renormalizing the survivors gives $0.607 / 0.872 \approx 0.70$ for “mat”, exactly what <code>filter_logits</code> prints. Min-p with 0.1 sets the cutoff at $0.1 \times 0.607 \approx 0.061$, so only “dog” (0.045) goes.</p>
+
+<p>Two implementation details matter. First, the masks set logits to <code>-inf</code> rather than setting probabilities to zero, so the final softmax renormalizes for free. Second, the top-p test uses the mass <em>before</em> each token, which guarantees that the top token always survives even if its probability alone exceeds $p$.</p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> A common follow-up is “what does temperature 0 mean?” Mathematically, $\tau \to 0$ makes softmax put all its mass on the argmax, so APIs treat it as greedy decoding rather than literally dividing by zero.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> Once the model picks “mat”, how do you score that choice during training, and how does the loss extend to a <code>(B, T, V)</code> batch where prompt tokens must not count? The next block answers it.</p>
+
+<h2 id="cross-entropy-and-perplexity">Cross-Entropy and Perplexity</h2>
+
+<p>Training a language model means making the correct next token likely. <em>Cross-entropy</em> scores one prediction as the negative log-probability of the right answer, $\mathcal{L} = -\log p_c$, where $c$ is the index of the correct token. A confident correct prediction ($p_c$ near 1) costs almost nothing, and a confident wrong one costs a lot.</p>
+
+<p>Written in terms of logits, the loss is $\mathcal{L} = -z_c + \log \sum_j e^{z_j}$, and its gradient with respect to each logit is simple:</p>
+
+\[\frac{\partial \mathcal{L}}{\partial z_i} = p_i - y_i\]
+
+<p>Here $y_i$ is 1 for the correct token and 0 otherwise. In words, the gradient pushes the correct logit up by $1 - p_c$ and pushes every other logit down by its probability. <em>Perplexity</em> is the exponential of the average cross-entropy per token. If a model has perplexity 20, it is as uncertain as if it were choosing uniformly among 20 tokens at each step.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">math</span>
+<span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+
+<span class="n">vocab</span> <span class="o">=</span> <span class="p">[</span><span class="s">"mat"</span><span class="p">,</span> <span class="s">"floor"</span><span class="p">,</span> <span class="s">"chair"</span><span class="p">,</span> <span class="s">"dog"</span><span class="p">,</span> <span class="s">"table"</span><span class="p">]</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">2.1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">])</span>
+<span class="n">target</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>                                  <span class="c1"># the true next word is "mat"
+</span>
+<span class="c1"># Cross-entropy is the negative log-probability of the correct token
+</span><span class="n">log_probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">log_softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">manual_loss</span> <span class="o">=</span> <span class="o">-</span><span class="n">log_probs</span><span class="p">[</span><span class="n">target</span><span class="p">]</span>
+<span class="n">library_loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">target</span><span class="p">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"manual=</span><span class="si">{</span><span class="n">manual_loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">  F.cross_entropy=</span><span class="si">{</span><span class="n">library_loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">manual_loss</span><span class="p">,</span> <span class="n">library_loss</span><span class="p">)</span>
+
+<span class="c1"># Its gradient with respect to the logits is (probabilities - one_hot)
+</span><span class="n">logits_leaf</span> <span class="o">=</span> <span class="n">logits</span><span class="p">.</span><span class="n">clone</span><span class="p">().</span><span class="n">requires_grad_</span><span class="p">(</span><span class="bp">True</span><span class="p">)</span>
+<span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">logits_leaf</span><span class="p">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">target</span><span class="p">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)).</span><span class="n">backward</span><span class="p">()</span>
+<span class="n">one_hot</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">one_hot</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">num_classes</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">vocab</span><span class="p">)).</span><span class="nb">float</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"grad:"</span><span class="p">,</span> <span class="p">[</span><span class="sa">f</span><span class="s">"</span><span class="si">{</span><span class="n">g</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">logits_leaf</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">tolist</span><span class="p">()])</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">logits_leaf</span><span class="p">.</span><span class="n">grad</span><span class="p">,</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">one_hot</span><span class="p">)</span>
+
+<span class="c1"># A language model predicts at every position: (batch, seq_len, vocab_size)
+</span><span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">batch_size</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">vocab_size</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">1000</span>
+<span class="n">lm_logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">)</span>
+<span class="n">targets</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">,</span> <span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">seq_len</span><span class="p">))</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">lm_logits</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">),</span>   <span class="c1"># (20, 1000)
+</span>                       <span class="n">targets</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>                 <span class="c1"># (20,)
+</span><span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"loss=</span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">  perplexity=</span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">exp</span><span class="p">().</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">0</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># A model that spreads probability uniformly over V tokens has perplexity exactly V
+</span><span class="n">uniform_logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">batch_size</span> <span class="o">*</span> <span class="n">seq_len</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">)</span>
+<span class="n">uniform_loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">uniform_logits</span><span class="p">,</span> <span class="n">targets</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"uniform: loss=</span><span class="si">{</span><span class="n">uniform_loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s"> = ln(1000)=</span><span class="si">{</span><span class="n">math</span><span class="p">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">, "</span>
+      <span class="sa">f</span><span class="s">"perplexity=</span><span class="si">{</span><span class="n">uniform_loss</span><span class="p">.</span><span class="n">exp</span><span class="p">().</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">0</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># ignore_index=-100 (the default) drops positions from the average
+</span><span class="n">targets_masked</span> <span class="o">=</span> <span class="n">targets</span><span class="p">.</span><span class="n">clone</span><span class="p">()</span>
+<span class="n">targets_masked</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">5</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span>                               <span class="c1"># e.g., prompt tokens
+</span><span class="n">masked</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">lm_logits</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">),</span> <span class="n">targets_masked</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">kept</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">lm_logits</span><span class="p">[:,</span> <span class="mi">5</span><span class="p">:].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">),</span> <span class="n">targets</span><span class="p">[:,</span> <span class="mi">5</span><span class="p">:].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">masked</span><span class="p">,</span> <span class="n">kept</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"ignore_index check passed"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">manual=0.4992  F.cross_entropy=0.4992
+grad: ['-0.393', '0.165', '0.100', '0.045', '0.082']
+loss=7.539  perplexity=1880
+uniform: loss=6.908 = ln(1000)=6.908, perplexity=1000
+ignore_index check passed
+</code></pre>
+
+<p>The block makes three points. The gradient line reproduces the $[-0.393, 0.165, 0.100, 0.045, 0.082]$ vector from Chapter 6. The random-logit model scores <em>worse</em> than uniform guessing (perplexity 1,880 against 1,000), because random logits are confidently wrong in random directions; a freshly initialized LLM starts near $\ln V$ only because its output layer begins with small weights. And <code>ignore_index=-100</code> is how fine-tuning code excludes prompt and padding tokens from the loss, which Part 4 uses for instruction tuning.</p>
+
+<p>The reshape from <code>(batch, seq_len, vocab)</code> to <code>(batch * seq_len, vocab)</code> is the single most common line in LLM training code. <code>F.cross_entropy</code> expects class scores in dimension 1, so you either flatten like this or pass logits as <code>(batch, vocab, seq_len)</code>.</p>
+
+<p><strong>Follow-up:</strong> A fresh model with a 50,000-token vocabulary reports a loss of 25 on its first step. What is wrong? Question 4 below answers it.</p>
+
+<h2 id="kl-divergence">KL Divergence</h2>
+
+<p><em>KL divergence</em> measures how much one distribution $P$ differs from another distribution $Q$ over the same outcomes:</p>
+
+\[D_{\text{KL}}(P \parallel Q) = \sum_i P(i) \log \frac{P(i)}{Q(i)}\]
+
+<p>Read it as “on average under $P$, how many extra nats of surprise does $Q$ cause?” It is zero only when the distributions match, and it is not symmetric. It appears in the RLHF penalty that keeps a policy near its reference model (Chapter 11) and in knowledge distillation, where a student matches a teacher’s distribution (Chapter 9).</p>
+
+<p><strong>Interview question:</strong> How do you compute the KL divergence between two next-token distributions, and how do you get the same number from <code>F.kl_div</code>?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">import</span> <span class="nn">torch.nn.functional</span> <span class="k">as</span> <span class="n">F</span>
+
+<span class="c1"># Two next-token distributions over the same five words
+</span><span class="n">p</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">2.1</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">]),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># reference model
+</span><span class="n">q</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># current model
+</span>
+<span class="n">kl_pq</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">log</span><span class="p">()</span> <span class="o">-</span> <span class="n">q</span><span class="p">.</span><span class="n">log</span><span class="p">())).</span><span class="nb">sum</span><span class="p">()</span>
+<span class="n">kl_qp</span> <span class="o">=</span> <span class="p">(</span><span class="n">q</span> <span class="o">*</span> <span class="p">(</span><span class="n">q</span><span class="p">.</span><span class="n">log</span><span class="p">()</span> <span class="o">-</span> <span class="n">p</span><span class="p">.</span><span class="n">log</span><span class="p">())).</span><span class="nb">sum</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"KL(p||q) = </span><span class="si">{</span><span class="n">kl_pq</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"KL(q||p) = </span><span class="si">{</span><span class="n">kl_qp</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">   (not symmetric)"</span><span class="p">)</span>
+
+<span class="c1"># F.kl_div(input, target) expects input = log q and target = p, and returns KL(p||q)
+</span><span class="n">library</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">kl_div</span><span class="p">(</span><span class="n">q</span><span class="p">.</span><span class="n">log</span><span class="p">(),</span> <span class="n">p</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s">"sum"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">library</span><span class="p">,</span> <span class="n">kl_pq</span><span class="p">)</span>
+
+<span class="c1"># For batches of distributions, reduction="batchmean" gives the mathematically correct average
+</span><span class="n">p_batch</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">q_batch</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">per_row</span> <span class="o">=</span> <span class="p">(</span><span class="n">p_batch</span> <span class="o">*</span> <span class="p">(</span><span class="n">p_batch</span><span class="p">.</span><span class="n">log</span><span class="p">()</span> <span class="o">-</span> <span class="n">q_batch</span><span class="p">.</span><span class="n">log</span><span class="p">())).</span><span class="nb">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># (8,)
+</span><span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">F</span><span class="p">.</span><span class="n">kl_div</span><span class="p">(</span><span class="n">q_batch</span><span class="p">.</span><span class="n">log</span><span class="p">(),</span> <span class="n">p_batch</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s">"batchmean"</span><span class="p">),</span> <span class="n">per_row</span><span class="p">.</span><span class="n">mean</span><span class="p">())</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"kl_div checks passed"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">KL(p||q) = 0.1585
+KL(q||p) = 0.1605   (not symmetric)
+kl_div checks passed
+</code></pre>
+
+<p><code>F.kl_div</code> trips up many people. Its argument order is the reverse of the math notation: the first argument is the log-probabilities of $Q$ and the second is the probabilities of $P$. Its default <code>reduction="mean"</code> averages over every element rather than every distribution, so it silently divides by the vocabulary size too. Use <code>"batchmean"</code> or <code>"sum"</code>.</p>
+
+<p><strong>Follow-up:</strong> The RLHF penalty uses one particular direction of KL. Which one, and why does the direction matter? Question 7 below answers it.</p>
+
+<h2 id="the-chain-rule-by-hand">The Chain Rule by Hand</h2>
+
+<p><code>loss.backward()</code> applies the chain rule from the loss back to every parameter. Working one tiny example by hand is the fastest way to convince yourself, and an interviewer, that you know what it computes. The network below is $f(x) = w_2 \cdot \mathrm{relu}(w_1 x)$ with a squared-error loss against a target of 1, the same two-weight network the Math Foundations page and the Chapter 6 notebook use.</p>
+
+<p><strong>Interview question:</strong> Walk me through backprop on this two-weight network by hand, then check your numbers with autograd.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">torch</span>
+
+<span class="c1"># f(x) = w2 * relu(w1 * x), squared error against a target of 1.0
+</span><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
+<span class="n">w1</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="n">w2</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+
+<span class="n">z</span> <span class="o">=</span> <span class="n">w1</span> <span class="o">*</span> <span class="n">x</span>            <span class="c1"># 6.0
+</span><span class="n">a</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">relu</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>     <span class="c1"># 6.0
+</span><span class="n">y</span> <span class="o">=</span> <span class="n">w2</span> <span class="o">*</span> <span class="n">a</span>            <span class="c1"># -6.0
+</span><span class="n">loss</span> <span class="o">=</span> <span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="c1"># 49.0
+</span><span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+
+<span class="c1"># By hand: dloss/dy = 2(y - 1) = -14
+#   dloss/dw2 = dloss/dy * a              = -14 * 6        = -84
+#   dloss/dw1 = dloss/dy * w2 * relu'(z) * x = -14 * -1 * 1 * 2 = 28
+</span><span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"dloss/dw2 = </span><span class="si">{</span><span class="n">w2</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"dloss/dw1 = </span><span class="si">{</span><span class="n">w1</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># Follow-up: the gradient is (28, -84). How do you cap its size without changing its direction?
+# Gradient clipping rescales the whole gradient vector to a maximum L2 norm
+</span><span class="n">total_norm</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">nn</span><span class="p">.</span><span class="n">utils</span><span class="p">.</span><span class="n">clip_grad_norm_</span><span class="p">([</span><span class="n">w1</span><span class="p">,</span> <span class="n">w2</span><span class="p">],</span> <span class="n">max_norm</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"norm before clipping = </span><span class="si">{</span><span class="n">total_norm</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"after: dw1 = </span><span class="si">{</span><span class="n">w1</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">, dw2 = </span><span class="si">{</span><span class="n">w2</span><span class="p">.</span><span class="n">grad</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">dloss/dw2 = -84.0
+dloss/dw1 = 28.0
+norm before clipping = 88.54
+after: dw1 = 0.3162, dw2 = -0.9487
+</code></pre>
+
+<p>The gradient vector $(28, -84)$ has length $\sqrt{28^2 + 84^2} \approx 88.54$. <code>clip_grad_norm_</code> scales both entries by <code>max_norm / norm</code>, so the direction is kept and only the size shrinks; you can see the new length is 1, since $0.3162^2 + 0.9487^2 = 1$. LLM training typically calls <code>clip_grad_norm_</code> every step with <code>max_norm=1.0</code>, which is why Part 4’s training loop logs the gradient norm that this function returns.</p>
+
+<p><strong>Follow-up:</strong> Your gradient norm suddenly spikes to 300 mid-run. What do you do? Question 8 below answers it.</p>
+
+<h2 id="summary">Summary</h2>
+
+<p>Each formula in this page reduces to one or two PyTorch calls, and each call has a trap. Cosine similarity is a matrix multiplication once the rows are normalized. Softmax is stable only because the library subtracts the maximum first, and temperature simply divides the logits. Top-k, top-p, and min-p decoding are all masks applied to logits before one final softmax, and greedy decoding is the $\tau \to 0$ limit. <code>F.cross_entropy</code> takes logits and integer targets, fuses log-softmax for stability, and skips targets equal to <code>-100</code>; its gradient is $p - y$. Perplexity is the exponential of the mean loss, and uniform guessing over $V$ tokens gives exactly $V$. <code>F.kl_div</code> takes its arguments in reverse order, and you should choose its reduction deliberately. Gradient clipping rescales the whole gradient vector without changing its direction.</p>
+
+<p>Part 3 assembles these pieces into a transformer: dot products become attention scores, softmax turns them into attention weights, and cross-entropy on each next token trains the result.</p>
+
+<h2 id="interview-questions-and-answers">Interview Questions and Answers</h2>
+
+<h3 id="thread-1-from-logits-to-a-loss">Thread 1: From Logits to a Loss</h3>
+
+<h4 id="question-1-why-does-fcross_entropy-take-logits-instead-of-probabilities">Question 1. Why does <code>F.cross_entropy</code> take logits instead of probabilities?</h4>
+
+<p>It applies log-softmax internally and computes $-z_c + \log \sum_j e^{z_j}$ in one fused, stable operation. If you pass probabilities, the function treats them as logits and applies softmax a second time. The loss still decreases, but it is the wrong objective: the inputs are squashed into $[0, 1]$, so the “probabilities” it computes can never become confident, and the gradients are much weaker.</p>
+
+<p>The fused form is also safer numerically. Computing <code>softmax</code> and then <code>log</code> separately can produce <code>log(0) = -inf</code> when a probability underflows, while <code>log_softmax</code> evaluates $z_i - \max(z) - \log \sum_j e^{z_j - \max(z)}$ directly and never forms the tiny probability.</p>
+
+<h4 id="question-2-you-mentioned-the-gradient-is-p---y-what-does-that-tell-you-about-training-dynamics">Question 2. You mentioned the gradient is $p - y$. What does that tell you about training dynamics?</h4>
+
+<p>Each logit’s update is proportional to how wrong the model is about that token, so an example the model already gets right with probability 0.99 contributes a gradient of only $-0.01$. The gradient is also bounded: every entry lies in $[-1, 1]$ no matter how extreme the logits are. That is one reason softmax cross-entropy trains stably compared with losses whose gradients can blow up. In the running example, the gradient $[-0.393, 0.165, 0.100, 0.045, 0.082]$ sums to zero, because raising one logit only matters relative to the others.</p>
+
+<h4 id="question-3-how-would-you-compute-the-loss-for-a-batch-of-sequences-and-how-do-you-exclude-padding">Question 3. How would you compute the loss for a batch of sequences, and how do you exclude padding?</h4>
+
+<p>Reshape logits from <code>(B, T, V)</code> to <code>(B*T, V)</code> and targets from <code>(B, T)</code> to <code>(B*T,)</code>, then call <code>F.cross_entropy</code>. To exclude padding or prompt tokens, set their targets to <code>-100</code>, which is the default <code>ignore_index</code>. The mean then runs over scored tokens only, so a batch with heavy padding is not artificially easy.</p>
+
+<p>One subtlety: the reduction averages over <em>tokens in this batch</em>, so averaging per-batch losses over an epoch does not give the corpus loss when batches hold different numbers of real tokens. Part 6 computes corpus perplexity correctly.</p>
+
+<h4 id="question-4-a-freshly-initialized-model-with-a-50000-token-vocabulary-reports-a-loss-of-25-on-its-first-step-is-something-wrong">Question 4. A freshly initialized model with a 50,000-token vocabulary reports a loss of 25 on its first step. Is something wrong?</h4>
+
+<p>Probably. A model that knows nothing should spread probability roughly evenly, which gives a loss near $\ln 50000 \approx 10.8$ and a perplexity near the vocabulary size. A loss of 25 means the model is confidently wrong, which usually points to an initialization problem, such as output-layer weights that are too large, or a bug like applying softmax twice, misaligned targets, or a dtype overflow.</p>
+
+<p>Checking the first-step loss against $\ln V$ is a cheap sanity test to mention in any debugging question. Part 3 runs it on the MiniGPT model and gets 6.85 against $\ln 1000 = 6.91$.</p>
+
+<h3 id="thread-2-decoding-and-distributions">Thread 2: Decoding and Distributions</h3>
+
+<h4 id="question-5-walk-me-through-implementing-top-p-sampling-what-are-the-edge-cases">Question 5. Walk me through implementing top-p sampling. What are the edge cases?</h4>
+
+<p>Sort the probabilities in descending order, take a cumulative sum, and remove every token whose preceding cumulative mass is already at least $p$. Then renormalize the survivors and sample. Using the mass <em>before</em> each token, rather than including it, guarantees that the top token always survives, so even with $p = 0.1$ and a top probability of 0.6 you still get a valid distribution.</p>
+
+<p>Other edge cases are temperature and order of operations. Temperature is applied to the logits first, because it changes which tokens make the nucleus. Masking is done by setting logits to <code>-inf</code>, so the final softmax renormalizes automatically. Finally, you need to map sorted positions back to vocabulary ids, with <code>scatter</code> or <code>gather</code>; forgetting that step returns the token’s rank instead of its id.</p>
+
+<h4 id="question-6-top-k-with-k--50-or-top-p-with-p--09-when-would-you-choose-each">Question 6. Top-k with $k = 50$ or top-p with $p = 0.9$: when would you choose each?</h4>
+
+<p>Top-k keeps a fixed number of candidates regardless of the model’s confidence. After “The capital of France is”, the model may put 0.98 on “Paris”, and top-k with $k = 50$ still allows 49 unlikely tokens to share the remaining mass. On an open-ended prompt with a flat distribution, $k = 50$ may cut off reasonable options.</p>
+
+<p>Top-p adapts: on the confident prompt the nucleus may contain a single token, and on the open-ended one it may contain hundreds. That adaptivity is why top-p is the more common default. Many serving stacks let you combine them, applying top-k as a cheap cap and then top-p within it, alongside a temperature that controls overall randomness.</p>
+
+<h4 id="question-7-where-does-kl-divergence-show-up-in-llm-training-and-does-the-direction-matter">Question 7. Where does KL divergence show up in LLM training, and does the direction matter?</h4>
+
+<p>In RLHF the objective subtracts $\beta \, D_{\text{KL}}(\pi_\theta \parallel \pi_{\text{ref}})$, which penalizes the policy for drifting from its reference model (Chapter 11). In distillation, the student minimizes a KL divergence to the teacher’s softened distribution (Chapter 9).</p>
+
+<p>Direction matters because KL is asymmetric. $D_{\text{KL}}(P \parallel Q)$ heavily penalizes $Q$ for assigning low probability where $P$ has mass, so minimizing it over $Q$ makes $Q$ cover all of $P$’s modes (“mass-covering”). The reverse direction penalizes $Q$ for putting mass where $P$ has little, which makes $Q$ concentrate on one mode (“mode-seeking”). In code, remember that <code>F.kl_div(log_q, p)</code> computes $D_{\text{KL}}(p \parallel q)$, and that <code>reduction="batchmean"</code> gives the per-distribution average.</p>
+
+<h4 id="question-8-your-training-runs-gradient-norm-suddenly-spikes-to-300-when-it-is-usually-around-1-what-do-you-do">Question 8. Your training run’s gradient norm suddenly spikes to 300 when it is usually around 1. What do you do?</h4>
+
+<p>First, the clipping in the loop (<code>clip_grad_norm_</code> with <code>max_norm=1.0</code>) already scales that step’s gradient back to a norm of 1, so one bad batch cannot produce a huge update; the spike is a symptom, not yet damage. Log the norm each step, as Part 4 does, so you can see whether spikes are isolated or growing.</p>
+
+<p>Then look for causes: a bad batch (corrupt or extremely long data), a learning rate that is too high after warmup, a loss-scale problem in <code>float16</code> training, or attention logits growing without bound. If the loss also jumps and does not recover, the usual fixes are to skip or remove the offending data, lower the peak learning rate, restart from the last good checkpoint, or switch to <code>bfloat16</code>.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>

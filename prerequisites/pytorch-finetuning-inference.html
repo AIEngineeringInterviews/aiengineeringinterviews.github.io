@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PyTorch Part 5: Fine-Tuning and Inference</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="pytorch-part-5-fine-tuning-and-inference">PyTorch Part 5: Fine-Tuning and Inference</h1>
+
+<p>Two coding questions come up again and again for applied LLM roles: “Write a LoRA layer” and “Add a KV cache to this generation loop.” Both look easy, and both hide details that separate a working answer from a subtly broken one: why one LoRA matrix starts at zero, how to merge the adapter for deployment, which position a cached token’s rotary embedding should use, and what to sample from when a speculative draft token is rejected.</p>
+
+<p>The answers here are code, on the <code>MiniGPT</code> model from <a href="pytorch-transformer.html">Part 3</a>. The first half covers fine-tuning: LoRA from scratch, merging the adapter into the base weights, and the PEFT and QLoRA libraries you would use in production. The second half covers inference: a KV cache, a generation loop with temperature and nucleus sampling, speculative decoding, and INT8 weight quantization. The page supports Chapter 10 (Fine-Tuning) and Chapter 13 (LLM Inference). Each implementation is checked against a reference: the merged LoRA weights against the adapter path, cached generation against uncached generation, and speculative sampling against the target model’s exact distribution.</p>
+
+<p>The blocks run in order in one session on a CPU. The companion notebook <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part5_finetuning_inference.ipynb">part5_finetuning_inference.ipynb</a> has all of them, with Part 3’s model code in a setup section at the top. Each block opens with the question an interviewer would ask and closes with the follow-up. The PEFT and QLoRA blocks are labeled optional or GPU-only and are not run here.</p>
+
+<h2 id="lora-from-scratch">LoRA from Scratch</h2>
+
+<p>Full fine-tuning updates every weight, which means storing gradients and optimizer state for billions of parameters. <em>Low-rank adaptation</em> (LoRA) freezes the pretrained weight $W$ and learns a low-rank update instead (Hu et al., 2021). For a layer with input $x$, the output becomes</p>
+
+\[h = Wx + \frac{\alpha}{r} BAx\]
+
+<p>where $W$ has shape $d_{\text{out}} \times d_{\text{in}}$, $A$ has shape $r \times d_{\text{in}}$, $B$ has shape $d_{\text{out}} \times r$, the <em>rank</em> $r$ is small (4 to 64), and the scaling factor $\alpha$ sets the strength of the update. This matches Chapter 10, which writes the same shapes as $B \in \mathbb{R}^{k \times r}$ and $A \in \mathbb{R}^{r \times d}$, with $k = d_{\text{out}}$ and $d = d_{\text{in}}$. The update $BA$ has the same shape as $W$, but it costs only $r(d_{\text{in}} + d_{\text{out}})$ parameters instead of $d_{\text{in}} d_{\text{out}}$.</p>
+
+<p>$A$ starts random and $B$ starts at zero. Since $BA = 0$ at initialization, the adapted model is exactly the pretrained model on the first step, and training moves it away gradually.</p>
+
+<p><strong>Interview question:</strong> How would you write a LoRA wrapper for <code>nn.Linear</code> and inject it into MiniGPT’s query and value projections? How do you check that nothing changed at initialization?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">LoRALinear</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="s">"""y = W x + (alpha / r) * B A x, with W frozen and only A, B trained."""</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mi">16</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">base</span> <span class="o">=</span> <span class="n">base</span>
+        <span class="n">d_out</span><span class="p">,</span> <span class="n">d_in</span> <span class="o">=</span> <span class="n">base</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">shape</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">lora_A</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">d_in</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="p">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d_in</span><span class="p">))</span>   <span class="c1"># (r, d_in), random
+</span>        <span class="bp">self</span><span class="p">.</span><span class="n">lora_B</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">d_out</span><span class="p">,</span> <span class="n">r</span><span class="p">))</span>                    <span class="c1"># (d_out, r), zero
+</span>        <span class="bp">self</span><span class="p">.</span><span class="n">scaling</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">/</span> <span class="n">r</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>                                      <span class="c1"># x: (..., d_in)
+</span>        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">base</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="bp">self</span><span class="p">.</span><span class="n">lora_A</span><span class="p">.</span><span class="n">T</span> <span class="o">@</span> <span class="bp">self</span><span class="p">.</span><span class="n">lora_B</span><span class="p">.</span><span class="n">T</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="p">.</span><span class="n">scaling</span>
+
+    <span class="k">def</span> <span class="nf">merged_weight</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">base</span><span class="p">.</span><span class="n">weight</span> <span class="o">+</span> <span class="bp">self</span><span class="p">.</span><span class="n">scaling</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">lora_B</span> <span class="o">@</span> <span class="bp">self</span><span class="p">.</span><span class="n">lora_A</span><span class="p">)</span>  <span class="c1"># (d_out, d_in)
+</span>
+<span class="k">def</span> <span class="nf">add_lora</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">target_names</span><span class="o">=</span><span class="p">(</span><span class="s">"W_q"</span><span class="p">,</span> <span class="s">"W_v"</span><span class="p">),</span> <span class="n">r</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mi">16</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">():</span>                               <span class="c1"># freeze everything first
+</span>        <span class="n">p</span><span class="p">.</span><span class="n">requires_grad_</span><span class="p">(</span><span class="bp">False</span><span class="p">)</span>
+    <span class="n">targets</span> <span class="o">=</span> <span class="p">[(</span><span class="n">module</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">module</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">modules</span><span class="p">()</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">target_names</span>
+               <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="bp">None</span><span class="p">),</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">module</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>                               <span class="c1"># replace after collecting
+</span>        <span class="nb">setattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">LoRALinear</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="n">name</span><span class="p">),</span> <span class="n">r</span><span class="o">=</span><span class="n">r</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="n">alpha</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">model</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">16</span><span class="p">))</span>
+<span class="n">logits_before</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
+
+<span class="n">add_lora</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">tokens</span><span class="p">),</span> <span class="n">logits_before</span><span class="p">)</span>          <span class="c1"># B = 0, so nothing changed yet
+</span>
+<span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">())</span>
+<span class="n">trainable</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">()</span> <span class="k">if</span> <span class="n">p</span><span class="p">.</span><span class="n">requires_grad</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"trainable </span><span class="si">{</span><span class="n">trainable</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s"> of </span><span class="si">{</span><span class="n">total</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s"> (</span><span class="si">{</span><span class="mi">100</span> <span class="o">*</span> <span class="n">trainable</span> <span class="o">/</span> <span class="n">total</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">%)"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">trainable 3,584 of 230,208 (1.56%)
+</code></pre>
+
+<p>Only the adapters train. Per layer, $W_q$ (64 to 64) gets $8 \times (64 + 64) = 1{,}024$ adapter parameters and $W_v$ (64 to 32, for the 2 KV heads) gets $8 \times (64 + 32) = 768$, so 2 layers give 3,584. Two small choices in <code>add_lora</code> prevent real bugs. It freezes <em>every</em> parameter first, so embeddings and norms do not train by accident, and it collects the target layers before replacing any of them, because modifying a module tree while <code>model.modules()</code> is still walking it is fragile. The adapter computes <code>x @ A.T @ B.T</code> rather than forming $BA$, which costs $r(d_{\text{in}} + d_{\text{out}})$ multiplications per token instead of $d_{\text{in}} d_{\text{out}}$.</p>
+
+<p><strong>Follow-up:</strong> Why is $B$ zero and $A$ random? What if both were zero? Question 1 below answers it.</p>
+
+<h2 id="training-the-adapter-and-merging-it">Training the Adapter and Merging It</h2>
+
+<p>Training looks like any other loop, except the optimizer receives only the parameters with <code>requires_grad=True</code>. After training, the adapter can be <em>merged</em>: replace $W$ with $W + \frac{\alpha}{r} BA$ and delete $A$ and $B$. The merged model has the original architecture and the original inference cost, and it must produce the same outputs as the adapter version.</p>
+
+<p><strong>Interview question:</strong> How do you train only the adapter, prove the base weights didn’t move, and then merge it for deployment without changing the outputs?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">frozen_copy</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="p">.</span><span class="n">clone</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">state_dict</span><span class="p">().</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="s">"lora_"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">k</span><span class="p">}</span>
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">([</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">()</span> <span class="k">if</span> <span class="n">p</span><span class="p">.</span><span class="n">requires_grad</span><span class="p">],</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-2</span><span class="p">)</span>
+<span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">tokens</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span>
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">50</span><span class="p">):</span>
+    <span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">).</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1000</span><span class="p">),</span> <span class="n">targets</span><span class="p">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+    <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+    <span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">step</span> <span class="o">%</span> <span class="mi">10</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">step</span> <span class="o">==</span> <span class="mi">49</span><span class="p">:</span>
+        <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"step </span><span class="si">{</span><span class="n">step</span><span class="si">:</span><span class="mi">2</span><span class="n">d</span><span class="si">}</span><span class="s"> loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="n">unchanged</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">equal</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">model</span><span class="p">.</span><span class="n">state_dict</span><span class="p">()[</span><span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">frozen_copy</span><span class="p">.</span><span class="n">items</span><span class="p">())</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"base weights unchanged:"</span><span class="p">,</span> <span class="n">unchanged</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">merge_lora</span><span class="p">(</span><span class="n">model</span><span class="p">):</span>
+    <span class="s">"""Fold every adapter into its base weight and put plain nn.Linear layers back."""</span>
+    <span class="k">for</span> <span class="n">module</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">modules</span><span class="p">()):</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">child</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">module</span><span class="p">.</span><span class="n">named_children</span><span class="p">()):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="n">LoRALinear</span><span class="p">):</span>
+                <span class="n">child</span><span class="p">.</span><span class="n">base</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">child</span><span class="p">.</span><span class="n">merged_weight</span><span class="p">().</span><span class="n">detach</span><span class="p">()</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="n">module</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">child</span><span class="p">.</span><span class="n">base</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">model</span>
+
+<span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">():</span>
+    <span class="n">adapter_logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+    <span class="n">merge_lora</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+    <span class="n">merged_logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"max difference after merge:"</span><span class="p">,</span> <span class="p">(</span><span class="n">adapter_logits</span> <span class="o">-</span> <span class="n">merged_logits</span><span class="p">).</span><span class="nb">abs</span><span class="p">().</span><span class="nb">max</span><span class="p">().</span><span class="n">item</span><span class="p">())</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">adapter_logits</span><span class="p">,</span> <span class="n">merged_logits</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)</span>
+<span class="k">assert</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">LoRALinear</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">model</span><span class="p">.</span><span class="n">modules</span><span class="p">())</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">step  0 loss 6.960
+step 10 loss 6.259
+step 20 loss 5.515
+step 30 loss 4.977
+step 40 loss 4.638
+step 49 loss 4.402
+base weights unchanged: True
+max difference after merge: 2.592802047729492e-06
+</code></pre>
+
+<p>The loss falls with only 1.56% of the parameters training, the base weights are bit-for-bit unchanged, and the merged model matches the adapter path to within <code>float32</code> rounding. The <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch10_fine_tuning.ipynb">Chapter 10 notebook</a> goes further with a rank sweep, adapters, and prompt tuning.</p>
+
+<p><strong>Follow-up:</strong> When would you keep the adapter separate instead of merging? Question 3 below answers it.</p>
+
+<p><strong>Interview question:</strong> Back of the envelope: how many parameters does LoRA train on Llama-2-7B at rank 8 on the query and value projections, and at rank 16 on all four attention projections?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># LoRA trainable parameters for Llama-2-7B: 32 layers, d_model = 4096, square attention projections
+</span><span class="n">layers</span><span class="p">,</span> <span class="n">d</span> <span class="o">=</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">4096</span>
+<span class="n">per_matrix</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span> <span class="o">*</span> <span class="n">d</span> <span class="o">+</span> <span class="n">d</span> <span class="o">*</span> <span class="n">r</span>                           <span class="c1"># A is (r, d), B is (d, r)
+</span><span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">modules</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">8</span><span class="p">,</span> <span class="p">[</span><span class="s">"q_proj"</span><span class="p">,</span> <span class="s">"v_proj"</span><span class="p">]),</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="p">[</span><span class="s">"q_proj"</span><span class="p">,</span> <span class="s">"k_proj"</span><span class="p">,</span> <span class="s">"v_proj"</span><span class="p">,</span> <span class="s">"o_proj"</span><span class="p">])]:</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="n">layers</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">modules</span><span class="p">)</span> <span class="o">*</span> <span class="n">per_matrix</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"r=</span><span class="si">{</span><span class="n">r</span><span class="si">:</span><span class="mi">2</span><span class="n">d</span><span class="si">}</span><span class="s">, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">modules</span><span class="p">)</span><span class="si">}</span><span class="s"> modules: </span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="p">,</span><span class="si">}</span><span class="s"> trainable (</span><span class="si">{</span><span class="mi">100</span> <span class="o">*</span> <span class="n">n</span> <span class="o">/</span> <span class="mi">6_738_415_616</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">% of 6.74B)"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">r= 8, 2 modules: 4,194,304 trainable (0.062% of 6.74B)
+r=16, 4 modules: 16,777,216 trainable (0.249% of 6.74B)
+</code></pre>
+
+<p><strong>Follow-up:</strong> How large is that adapter on disk? At 2 bytes per parameter in <code>bfloat16</code>, the rank-16 adapter is about 34 MB, against about 13.5 GB for the base model, so dozens of adapters fit next to one base.</p>
+
+<h2 id="lora-in-production-peft-and-qlora">LoRA in Production: PEFT and QLoRA</h2>
+
+<p>In real projects you rarely write <code>LoRALinear</code> yourself. Hugging Face’s PEFT (Parameter-Efficient Fine-Tuning) library wraps the target layers of any <code>transformers</code> model. This block is optional and not run here: it needs <code>transformers</code> and <code>peft</code>, a multi-gigabyte download, and realistically a GPU.</p>
+
+<p><strong>Interview question:</strong> How do you do the same thing with Hugging Face PEFT on a real 7B model, and merge it for deployment?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Optional: needs `pip install transformers peft`, a model download, and ideally a GPU
+</span><span class="kn">from</span> <span class="nn">transformers</span> <span class="kn">import</span> <span class="n">AutoModelForCausalLM</span>
+<span class="kn">from</span> <span class="nn">peft</span> <span class="kn">import</span> <span class="n">LoraConfig</span><span class="p">,</span> <span class="n">TaskType</span><span class="p">,</span> <span class="n">get_peft_model</span>
+
+<span class="n">base_model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="p">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s">"meta-llama/Llama-2-7b-hf"</span><span class="p">)</span>   <span class="c1"># or any other causal LM
+</span><span class="n">lora_config</span> <span class="o">=</span> <span class="n">LoraConfig</span><span class="p">(</span>
+    <span class="n">task_type</span><span class="o">=</span><span class="n">TaskType</span><span class="p">.</span><span class="n">CAUSAL_LM</span><span class="p">,</span>
+    <span class="n">r</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+    <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+    <span class="n">lora_dropout</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
+    <span class="n">target_modules</span><span class="o">=</span><span class="p">[</span><span class="s">"q_proj"</span><span class="p">,</span> <span class="s">"k_proj"</span><span class="p">,</span> <span class="s">"v_proj"</span><span class="p">,</span> <span class="s">"o_proj"</span><span class="p">],</span>    <span class="c1"># Llama's attention projection names
+</span>    <span class="n">bias</span><span class="o">=</span><span class="s">"none"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">get_peft_model</span><span class="p">(</span><span class="n">base_model</span><span class="p">,</span> <span class="n">lora_config</span><span class="p">)</span>
+<span class="n">model</span><span class="p">.</span><span class="n">print_trainable_parameters</span><span class="p">()</span>          <span class="c1"># about 16.8M trainable, roughly 0.25% of all parameters
+</span>
+<span class="c1"># ... train as usual ...
+</span>
+<span class="n">merged</span> <span class="o">=</span> <span class="n">model</span><span class="p">.</span><span class="n">merge_and_unload</span><span class="p">()</span>            <span class="c1"># fold B A into W; returns a plain transformers model
+</span></code></pre></div></div>
+
+<p>With this configuration, <code>print_trainable_parameters()</code> should report the 16.8 million trainable parameters (about 0.25%) we just computed.</p>
+
+<p><strong>Follow-up:</strong> Your GPU has 16 GB, and the <code>bfloat16</code> weights alone are 14 GB. How do you fine-tune at all?</p>
+
+<p><em>QLoRA</em> stores the frozen base model in 4 bits and trains LoRA adapters on top (Dettmers et al., 2023). Its 4-bit <em>NormalFloat</em> (NF4) format places its 16 levels where normally distributed weights are densest, and <em>double quantization</em> also compresses the per-block scale factors. At 4 bits, a 7B model’s weights take about $7 \times 10^9 \times 0.5$ bytes, or 3.5 GB plus scales, instead of 14 GB in <code>bfloat16</code>. During each matrix multiplication, the weights are dequantized to <code>bfloat16</code>, and gradients flow through them into the 16-bit adapters. The block needs <code>bitsandbytes</code> and a CUDA GPU, so it is shown but not run:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># GPU-only, not run here: needs `pip install transformers peft bitsandbytes` and a CUDA GPU
+</span><span class="kn">import</span> <span class="nn">torch</span>
+<span class="kn">from</span> <span class="nn">transformers</span> <span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">BitsAndBytesConfig</span>
+<span class="kn">from</span> <span class="nn">peft</span> <span class="kn">import</span> <span class="n">LoraConfig</span><span class="p">,</span> <span class="n">get_peft_model</span><span class="p">,</span> <span class="n">prepare_model_for_kbit_training</span>
+
+<span class="n">bnb_config</span> <span class="o">=</span> <span class="n">BitsAndBytesConfig</span><span class="p">(</span>
+    <span class="n">load_in_4bit</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span>
+    <span class="n">bnb_4bit_quant_type</span><span class="o">=</span><span class="s">"nf4"</span><span class="p">,</span>               <span class="c1"># 4-bit NormalFloat levels
+</span>    <span class="n">bnb_4bit_use_double_quant</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span>          <span class="c1"># also quantize the per-block scales
+</span>    <span class="n">bnb_4bit_compute_dtype</span><span class="o">=</span><span class="n">torch</span><span class="p">.</span><span class="n">bfloat16</span><span class="p">,</span>   <span class="c1"># dequantize to bf16 for each matmul
+</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="p">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="s">"meta-llama/Llama-2-7b-hf"</span><span class="p">,</span> <span class="n">quantization_config</span><span class="o">=</span><span class="n">bnb_config</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s">"auto"</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">prepare_model_for_kbit_training</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>   <span class="c1"># freeze base, upcast non-4-bit params, checkpointing
+</span><span class="n">model</span> <span class="o">=</span> <span class="n">get_peft_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">LoraConfig</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">lora_alpha</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">lora_dropout</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
+                                         <span class="n">target_modules</span><span class="o">=</span><span class="s">"all-linear"</span><span class="p">,</span> <span class="n">task_type</span><span class="o">=</span><span class="s">"CAUSAL_LM"</span><span class="p">))</span>
+<span class="n">model</span><span class="p">.</span><span class="n">print_trainable_parameters</span><span class="p">()</span>
+</code></pre></div></div>
+
+<p><code>prepare_model_for_kbit_training</code> freezes the base model, casts the remaining 16-bit parameters (such as norms and the LM head) to <code>float32</code> for stability, and turns on activation checkpointing by default. <code>target_modules="all-linear"</code> adapts every linear layer except the output head, which is the QLoRA paper’s recommendation; <code>r=64, lora_alpha=16</code> are the paper’s settings.</p>
+
+<p><strong>Follow-up:</strong> Why can’t you simply merge this adapter back into the 4-bit weights? Question 3 below answers it. Switching to serving, how do you avoid recomputing the whole prompt for every new token? The next section answers it.</p>
+
+<h2 id="the-kv-cache">The KV Cache</h2>
+
+<p>The <code>greedy_generate</code> function in Part 4 reran the whole sequence through the model for every new token. That repeats work: in a causal model, the keys and values of earlier tokens never change once computed. A <em>KV cache</em> stores them per layer. Generation then has two phases, as Chapter 13 explains. <em>Prefill</em> runs the prompt through the model once, filling the cache. <em>Decode</em> feeds one new token at a time; each layer computes that token’s query, key, and value, appends the key and value to the cache, and attends over the whole cache.</p>
+
+<p>Two details make the cached path match the uncached one exactly. The new token’s rotary embedding must use its true position, the current cache length, through the <code>start_pos</code> argument from Part 3. And the causal mask must be aligned to the bottom-right corner, which Part 3’s <code>attention</code> already does. We also cache keys and values <em>before</em> repeating them for GQA, so the cache holds only <code>n_kv_heads</code> heads.</p>
+
+<p><strong>Interview question:</strong> Here’s MiniGPT. How would you add a KV cache, and how do you prove it matches the uncached model for prefill and for a decode step?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">attention_with_cache</span><span class="p">(</span><span class="n">attn</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">cache</span><span class="p">):</span>
+    <span class="s">"""One RoPEAttention call that reads and extends a (K, V) cache.
+    x: (B, T_new, d_model). cache: None or (K, V), each (B, H_kv, T_past, d_k)."""</span>
+    <span class="n">start_pos</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="bp">None</span> <span class="k">else</span> <span class="n">cache</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">size</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span> <span class="o">=</span> <span class="n">GroupedQueryAttention</span><span class="p">.</span><span class="n">project</span><span class="p">(</span><span class="n">attn</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>              <span class="c1"># projections before RoPE
+</span>    <span class="n">Q</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">attn</span><span class="p">.</span><span class="n">cos</span><span class="p">,</span> <span class="n">attn</span><span class="p">.</span><span class="n">sin</span><span class="p">,</span> <span class="n">start_pos</span><span class="o">=</span><span class="n">start_pos</span><span class="p">)</span>   <span class="c1"># rotate at true positions
+</span>    <span class="n">K</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">attn</span><span class="p">.</span><span class="n">cos</span><span class="p">,</span> <span class="n">attn</span><span class="p">.</span><span class="n">sin</span><span class="p">,</span> <span class="n">start_pos</span><span class="o">=</span><span class="n">start_pos</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">None</span><span class="p">:</span>
+        <span class="n">K</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">cache</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">K</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>                       <span class="c1"># (B, H_kv, T_past + T_new, d_k)
+</span>        <span class="n">V</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">cache</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">V</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">new_cache</span> <span class="o">=</span> <span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span>                                            <span class="c1"># cache stays at n_kv_heads
+</span>    <span class="n">group_size</span> <span class="o">=</span> <span class="n">attn</span><span class="p">.</span><span class="n">n_heads</span> <span class="o">//</span> <span class="n">attn</span><span class="p">.</span><span class="n">n_kv_heads</span>
+    <span class="n">K</span><span class="p">,</span> <span class="n">V</span> <span class="o">=</span> <span class="n">K</span><span class="p">.</span><span class="n">repeat_interleave</span><span class="p">(</span><span class="n">group_size</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">V</span><span class="p">.</span><span class="n">repeat_interleave</span><span class="p">(</span><span class="n">group_size</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>                      <span class="c1"># bottom-right aligned mask
+</span>    <span class="k">return</span> <span class="n">attn</span><span class="p">.</span><span class="n">W_o</span><span class="p">(</span><span class="n">out</span><span class="p">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">).</span><span class="n">flatten</span><span class="p">(</span><span class="mi">2</span><span class="p">)),</span> <span class="n">new_cache</span>
+
+<span class="k">def</span> <span class="nf">forward_with_cache</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">token_ids</span><span class="p">,</span> <span class="n">caches</span><span class="o">=</span><span class="bp">None</span><span class="p">):</span>
+    <span class="s">"""Run MiniGPT on new tokens only. Returns logits (B, T_new, V) and per-layer caches."""</span>
+    <span class="n">caches</span> <span class="o">=</span> <span class="n">caches</span> <span class="ow">or</span> <span class="p">[</span><span class="bp">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">layers</span><span class="p">)</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">model</span><span class="p">.</span><span class="n">token_emb</span><span class="p">(</span><span class="n">token_ids</span><span class="p">)</span>
+    <span class="n">new_caches</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">layer</span><span class="p">,</span> <span class="n">cache</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">layers</span><span class="p">,</span> <span class="n">caches</span><span class="p">):</span>
+        <span class="n">attn_out</span><span class="p">,</span> <span class="n">cache</span> <span class="o">=</span> <span class="n">attention_with_cache</span><span class="p">(</span><span class="n">layer</span><span class="p">.</span><span class="n">attn</span><span class="p">,</span> <span class="n">layer</span><span class="p">.</span><span class="n">attn_norm</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">cache</span><span class="p">)</span>
+        <span class="n">h</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="n">attn_out</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">h</span> <span class="o">+</span> <span class="n">layer</span><span class="p">.</span><span class="n">ffn</span><span class="p">(</span><span class="n">layer</span><span class="p">.</span><span class="n">ffn_norm</span><span class="p">(</span><span class="n">h</span><span class="p">))</span>
+        <span class="n">new_caches</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">cache</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">model</span><span class="p">.</span><span class="n">lm_head</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">norm</span><span class="p">(</span><span class="n">x</span><span class="p">)),</span> <span class="n">new_caches</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">MiniGPT</span><span class="p">(</span><span class="n">vocab_size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">n_layers</span><span class="o">=</span><span class="mi">2</span><span class="p">).</span><span class="nb">eval</span><span class="p">()</span>
+<span class="n">prompt</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
+
+<span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">():</span>
+    <span class="c1"># Prefill on the whole prompt, then feed one token at a time
+</span>    <span class="n">logits</span><span class="p">,</span> <span class="n">caches</span> <span class="o">=</span> <span class="n">forward_with_cache</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">model</span><span class="p">(</span><span class="n">prompt</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)</span>
+    <span class="n">next_token</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="n">argmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+    <span class="n">step_logits</span><span class="p">,</span> <span class="n">caches</span> <span class="o">=</span> <span class="n">forward_with_cache</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">next_token</span><span class="p">,</span> <span class="n">caches</span><span class="p">)</span>
+    <span class="n">full</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">prompt</span><span class="p">,</span> <span class="n">next_token</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">step_logits</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">full</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"cache shape per layer (K):"</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">caches</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">].</span><span class="n">shape</span><span class="p">))</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">cache shape per layer (K): (1, 2, 9, 16)
+</code></pre>
+
+<p>After an 8-token prompt and one decode step, each layer’s key cache holds 9 positions for 2 KV heads of dimension 16. The two assertions show that prefill matches the normal forward pass and that one decode step matches recomputing the full 9-token sequence. <code>torch.cat</code> reallocates the cache on every step, which is fine for teaching; production servers preallocate cache blocks and manage them with schemes such as PagedAttention (Kwon et al., 2023), which Chapter 13 covers.</p>
+
+<p><strong>Follow-up:</strong> Which position does the new token’s RoPE use, and how is the mask aligned when there is one query and nine keys? Question 4 below answers it. How do you wire the cache into a generation loop? The next section answers it.</p>
+
+<h2 id="a-generation-loop">A Generation Loop</h2>
+
+<p>The loop below supports greedy decoding and temperature with nucleus (top-p) sampling, using the same nucleus rule as Part 2’s <code>sample_next_token</code>, with the cache switched on or off. With the same random seed, the cached and uncached paths must produce identical tokens.</p>
+
+<p><strong>Interview question:</strong> How do you write a generation loop with greedy and top-p sampling, and test that the cached and uncached paths emit identical tokens?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">@</span><span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span> <span class="nf">generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt_ids</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="bp">True</span><span class="p">):</span>
+    <span class="s">"""Greedy when temperature == 0, otherwise temperature + nucleus sampling."""</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="n">prompt_ids</span>                                           <span class="c1"># (1, T)
+</span>    <span class="n">logits</span><span class="p">,</span> <span class="n">caches</span> <span class="o">=</span> <span class="n">forward_with_cache</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">ids</span><span class="p">)</span> <span class="k">if</span> <span class="n">use_cache</span> <span class="k">else</span> <span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">ids</span><span class="p">),</span> <span class="bp">None</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_new_tokens</span><span class="p">):</span>
+        <span class="n">next_logits</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span>                            <span class="c1"># (1, V)
+</span>        <span class="k">if</span> <span class="n">temperature</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="n">next_token</span> <span class="o">=</span> <span class="n">next_logits</span><span class="p">.</span><span class="n">argmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">probs</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">next_logits</span> <span class="o">/</span> <span class="n">temperature</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">sorted_probs</span><span class="p">,</span> <span class="n">sorted_ids</span> <span class="o">=</span> <span class="n">probs</span><span class="p">.</span><span class="n">sort</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">descending</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+            <span class="n">outside_nucleus</span> <span class="o">=</span> <span class="n">sorted_probs</span><span class="p">.</span><span class="n">cumsum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">sorted_probs</span> <span class="o">&gt;=</span> <span class="n">top_p</span>
+            <span class="n">sorted_probs</span> <span class="o">=</span> <span class="n">sorted_probs</span><span class="p">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="n">outside_nucleus</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+            <span class="n">choice</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">multinomial</span><span class="p">(</span><span class="n">sorted_probs</span> <span class="o">/</span> <span class="n">sorted_probs</span><span class="p">.</span><span class="nb">sum</span><span class="p">(),</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">next_token</span> <span class="o">=</span> <span class="n">sorted_ids</span><span class="p">.</span><span class="n">gather</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">choice</span><span class="p">)</span>         <span class="c1"># (1, 1)
+</span>        <span class="n">ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">ids</span><span class="p">,</span> <span class="n">next_token</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">use_cache</span><span class="p">:</span>
+            <span class="n">logits</span><span class="p">,</span> <span class="n">caches</span> <span class="o">=</span> <span class="n">forward_with_cache</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">next_token</span><span class="p">,</span> <span class="n">caches</span><span class="p">)</span>   <span class="c1"># only the new token
+</span>        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span>                                <span class="c1"># recompute the whole sequence
+</span>    <span class="k">return</span> <span class="n">ids</span>
+
+<span class="n">cached</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="n">uncached</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">equal</span><span class="p">(</span><span class="n">cached</span><span class="p">,</span> <span class="n">uncached</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="s">"greedy, cache == no cache:"</span><span class="p">,</span> <span class="n">cached</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">8</span><span class="p">:].</span><span class="n">tolist</span><span class="p">())</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span> <span class="n">sampled_cached</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">0.9</span><span class="p">)</span>
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span> <span class="n">sampled_plain</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">use_cache</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">equal</span><span class="p">(</span><span class="n">sampled_cached</span><span class="p">,</span> <span class="n">sampled_plain</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">greedy, cache == no cache: [869, 55, 80, 458, 17, 261, 267, 728, 47, 853, 805, 571, 438, 202, 457, 624, 104, 844, 817, 118]
+</code></pre>
+
+<p>The generated ids look random because the model is untrained, which is fine: the test is that both paths agree exactly, for greedy decoding and for sampling. The saving is in work, not in this toy’s wall-clock time, where Python overhead dominates. Without a cache, decode step $t$ reprocesses the whole prefix, so generating $N$ tokens after a $T$-token prompt costs about $NT + N^2/2$ token passes instead of $T + N$: for $T = 1{,}000$ and $N = 500$, that is 625,000 against 1,500.</p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> If you are asked to “add a KV cache,” state the two invariants before writing code: the cached path must equal the uncached path, and the new token’s position (for RoPE and for the mask) is the cache length. Then write a test like the asserts above. It catches nearly every caching bug.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> Decode still emits one token per forward pass of the big model. How could you emit several per pass without changing the output distribution? The next section answers it. (Batched generation adds one complication we have skipped: prompts of different lengths need left padding and attention masks.)</p>
+
+<h2 id="speculative-decoding">Speculative Decoding</h2>
+
+<p>Decoding one token at a time leaves a large model memory-bound: each step reads all the weights to produce a single token. <em>Speculative decoding</em> (Leviathan et al., 2023; Chen et al., 2023) lets a small <em>draft model</em> propose $k$ tokens, then runs the large <em>target model</em> once over all of them. Each draft token $x$ is accepted with probability $\min(1, p(x)/q(x))$, where $p$ is the target’s probability and $q$ the draft’s. At the first rejection, a replacement token is drawn from the <em>residual</em> distribution</p>
+
+\[p_{\text{res}}(x) = \frac{\max(0,\, p(x) - q(x))}{\sum_{y} \max(0,\, p(y) - q(y))}\]
+
+<p>which puts probability exactly where the target wanted more than the draft offered. If all $k$ tokens are accepted, the target’s final position supplies one bonus token for free. With this rule, the output follows exactly the target model’s distribution, as Chapter 13 states.</p>
+
+<p>To test that claim we need models whose exact distribution we know. The block uses two <em>bigram</em> models, whose next-token logits depend only on the current token, over a 6-token vocabulary: a target and a noisier draft. It samples two tokens 20,000 times with speculative decoding and compares the histogram with the exact joint distribution using <em>total variation distance</em>, half the sum of absolute differences, which is 0 for identical distributions. For a noise floor, it also draws 20,000 samples directly from the exact distribution.</p>
+
+<p><strong>Interview question:</strong> How would you implement speculative sampling with a draft and a target model, and show empirically that the output distribution equals the target’s?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">BigramLM</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="s">"""A tiny stand-in language model: next-token logits depend only on the current token."""</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">table</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">table</span> <span class="o">=</span> <span class="n">table</span>                                     <span class="c1"># (V, V) logits
+</span>    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ids</span><span class="p">):</span>                                    <span class="c1"># (1, T) -&gt; (1, T, V)
+</span>        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">table</span><span class="p">[</span><span class="n">ids</span><span class="p">]</span>
+
+<span class="n">V</span> <span class="o">=</span> <span class="mi">6</span>
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">target_table</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span>
+<span class="n">draft_table</span> <span class="o">=</span> <span class="n">target_table</span> <span class="o">+</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.8</span>           <span class="c1"># a cheaper, noisier guess
+</span><span class="n">target</span><span class="p">,</span> <span class="n">draft</span> <span class="o">=</span> <span class="n">BigramLM</span><span class="p">(</span><span class="n">target_table</span><span class="p">),</span> <span class="n">BigramLM</span><span class="p">(</span><span class="n">draft_table</span><span class="p">)</span>
+
+<span class="o">@</span><span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span> <span class="nf">speculative_generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">draft</span><span class="p">,</span> <span class="n">prompt_ids</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+    <span class="n">ids</span><span class="p">,</span> <span class="n">accepted_total</span><span class="p">,</span> <span class="n">proposed_total</span> <span class="o">=</span> <span class="n">prompt_ids</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">ids</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">prompt_ids</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">max_new_tokens</span><span class="p">:</span>
+        <span class="c1"># 1. Draft k tokens one by one, remembering the draft distribution q at each step
+</span>        <span class="n">draft_ids</span><span class="p">,</span> <span class="n">q_list</span> <span class="o">=</span> <span class="n">ids</span><span class="p">,</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
+            <span class="n">q</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">draft</span><span class="p">(</span><span class="n">draft_ids</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">q_list</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+            <span class="n">draft_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">draft_ids</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">multinomial</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="mi">1</span><span class="p">).</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># 2. One target pass scores all k proposals (plus one bonus position)
+</span>        <span class="n">p_all</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">target</span><span class="p">(</span><span class="n">draft_ids</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="n">ids</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>     <span class="c1"># (k + 1, V)
+</span>        <span class="c1"># 3. Accept left to right with probability min(1, p / q)
+</span>        <span class="n">n_accepted</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
+            <span class="n">token</span> <span class="o">=</span> <span class="n">draft_ids</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">ids</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">i</span><span class="p">]</span>
+            <span class="n">p</span><span class="p">,</span> <span class="n">q</span> <span class="o">=</span> <span class="n">p_all</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">q_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">torch</span><span class="p">.</span><span class="n">rand</span><span class="p">(())</span> <span class="o">&lt;</span> <span class="n">torch</span><span class="p">.</span><span class="n">clamp</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="n">token</span><span class="p">]</span> <span class="o">/</span> <span class="n">q</span><span class="p">[</span><span class="n">token</span><span class="p">],</span> <span class="nb">max</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+                <span class="n">n_accepted</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">continue</span>
+            <span class="n">residual</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">clamp</span><span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="n">q</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>               <span class="c1"># where target wants more than draft gave
+</span>            <span class="n">extra</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">multinomial</span><span class="p">(</span><span class="n">residual</span> <span class="o">/</span> <span class="n">residual</span><span class="p">.</span><span class="nb">sum</span><span class="p">(),</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">break</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">extra</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">multinomial</span><span class="p">(</span><span class="n">p_all</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span>               <span class="c1"># all accepted: free bonus token
+</span>        <span class="n">accepted_total</span> <span class="o">+=</span> <span class="n">n_accepted</span>
+        <span class="n">proposed_total</span> <span class="o">+=</span> <span class="n">k</span>
+        <span class="n">new_tokens</span> <span class="o">=</span> <span class="n">draft_ids</span><span class="p">[:,</span> <span class="n">ids</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">):</span> <span class="n">ids</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">n_accepted</span><span class="p">]</span>
+        <span class="n">ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">cat</span><span class="p">([</span><span class="n">ids</span><span class="p">,</span> <span class="n">new_tokens</span><span class="p">,</span> <span class="n">extra</span><span class="p">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ids</span><span class="p">[:,</span> <span class="p">:</span> <span class="n">prompt_ids</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">max_new_tokens</span><span class="p">],</span> <span class="n">accepted_total</span> <span class="o">/</span> <span class="n">proposed_total</span>
+
+<span class="c1"># Exact joint distribution of the first two generated tokens after prompt token 0
+</span><span class="n">exact</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">target_table</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)[:,</span> <span class="bp">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">F</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">target_table</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>   <span class="c1"># P(t1) * P(t2 | t1)
+</span><span class="n">n_runs</span> <span class="o">=</span> <span class="mi">20_000</span>
+<span class="n">spec_counts</span><span class="p">,</span> <span class="n">acceptance</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">V</span><span class="p">),</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_runs</span><span class="p">):</span>
+    <span class="n">spec</span><span class="p">,</span> <span class="n">rate</span> <span class="o">=</span> <span class="n">speculative_generate</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">draft</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mi">0</span><span class="p">]]),</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">acceptance</span><span class="p">.</span><span class="n">append</span><span class="p">(</span><span class="n">rate</span><span class="p">)</span>
+    <span class="n">spec_counts</span><span class="p">[</span><span class="n">spec</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">spec</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">]]</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="n">direct_counts</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">multinomial</span><span class="p">(</span><span class="n">exact</span><span class="p">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">n_runs</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="bp">True</span><span class="p">).</span><span class="n">bincount</span><span class="p">(</span><span class="n">minlength</span><span class="o">=</span><span class="n">V</span> <span class="o">*</span> <span class="n">V</span><span class="p">).</span><span class="n">view</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span>
+
+<span class="n">tv</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">counts</span><span class="p">:</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">counts</span> <span class="o">/</span> <span class="n">n_runs</span> <span class="o">-</span> <span class="n">exact</span><span class="p">).</span><span class="nb">abs</span><span class="p">().</span><span class="nb">sum</span><span class="p">().</span><span class="n">item</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"total variation from exact: speculative </span><span class="si">{</span><span class="n">tv</span><span class="p">(</span><span class="n">spec_counts</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">, direct sampling </span><span class="si">{</span><span class="n">tv</span><span class="p">(</span><span class="n">direct_counts</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"draft acceptance rate: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">acceptance</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">acceptance</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">total variation from exact: speculative 0.009, direct sampling 0.010
+draft acceptance rate: 0.81
+</code></pre>
+
+<p>Speculative decoding is as close to the exact distribution as direct sampling from it; both distances are sampling noise. The 0.81 acceptance rate means about 4 of every 5 drafted tokens are kept; real speedups depend on that rate, on $k$, and on how much cheaper the draft is (Chapter 13 cites roughly 2–3× at small batch sizes).</p>
+
+<blockquote>
+  <p><strong>Note:</strong> A real implementation keeps KV caches for both models and, after a rejection, truncates each cache back to the accepted prefix. We recompute from scratch because the bigram models are free to run.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> Why resample a rejected token from $\max(0, p - q)$ rather than from $p$? Question 6 below answers it.</p>
+
+<h2 id="int8-weight-quantization">INT8 Weight Quantization</h2>
+
+<p>Weights in <code>float32</code> take 4 bytes each, and decode speed is limited by how fast those bytes can be read. <em>Quantization</em> stores them in fewer bits. The simplest scheme is symmetric <em>absmax</em> INT8: for each output row (output channel) of $W$, compute a scale $s = \max_j \lvert W_{ij} \rvert / 127$, store $q = \text{round}(W / s)$ as an 8-bit integer, and multiply back by $s$ when computing.</p>
+
+<p><strong>Interview question:</strong> How do you quantize a 4096 × 4096 linear layer to INT8 with per-channel scales, and what do you save and lose? Then show why per-channel beats per-tensor.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">quantize_int8</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="n">per_channel</span><span class="o">=</span><span class="bp">True</span><span class="p">):</span>
+    <span class="s">"""Symmetric INT8: weight ~= q * scale, with q in [-127, 127]."""</span>
+    <span class="k">if</span> <span class="n">per_channel</span><span class="p">:</span>                                             <span class="c1"># one scale per output row
+</span>        <span class="n">absmax</span> <span class="o">=</span> <span class="n">weight</span><span class="p">.</span><span class="nb">abs</span><span class="p">().</span><span class="n">amax</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>         <span class="c1"># (d_out, 1)
+</span>    <span class="k">else</span><span class="p">:</span>                                                       <span class="c1"># one scale for the whole matrix
+</span>        <span class="n">absmax</span> <span class="o">=</span> <span class="n">weight</span><span class="p">.</span><span class="nb">abs</span><span class="p">().</span><span class="nb">max</span><span class="p">()</span>
+    <span class="n">scale</span> <span class="o">=</span> <span class="n">absmax</span><span class="p">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span> <span class="o">/</span> <span class="mf">127.0</span>                      <span class="c1"># avoid dividing by zero
+</span>    <span class="n">q</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nb">round</span><span class="p">(</span><span class="n">weight</span> <span class="o">/</span> <span class="n">scale</span><span class="p">).</span><span class="n">clamp</span><span class="p">(</span><span class="o">-</span><span class="mi">127</span><span class="p">,</span> <span class="mi">127</span><span class="p">).</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">int8</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">q</span><span class="p">,</span> <span class="n">scale</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">layer</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">4096</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)</span>
+<span class="n">q</span><span class="p">,</span> <span class="n">scale</span> <span class="o">=</span> <span class="n">quantize_int8</span><span class="p">(</span><span class="n">layer</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">data</span><span class="p">)</span>                     <span class="c1"># (d_out, d_in) int8, (d_out, 1) fp32
+</span><span class="n">fp32_bytes</span> <span class="o">=</span> <span class="n">layer</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">*</span> <span class="mi">4</span>
+<span class="n">int8_bytes</span> <span class="o">=</span> <span class="n">q</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">+</span> <span class="n">scale</span><span class="p">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">*</span> <span class="mi">4</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"weights: fp32 </span><span class="si">{</span><span class="n">fp32_bytes</span> <span class="o">/</span> <span class="mf">1e6</span><span class="si">:</span><span class="p">.</span><span class="mi">1</span><span class="n">f</span><span class="si">}</span><span class="s"> MB -&gt; int8 </span><span class="si">{</span><span class="n">int8_bytes</span> <span class="o">/</span> <span class="mf">1e6</span><span class="si">:</span><span class="p">.</span><span class="mi">1</span><span class="n">f</span><span class="si">}</span><span class="s"> MB "</span>
+      <span class="sa">f</span><span class="s">"(</span><span class="si">{</span><span class="n">fp32_bytes</span> <span class="o">/</span> <span class="n">int8_bytes</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">x smaller)"</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">():</span>
+    <span class="n">rel_err</span> <span class="o">=</span> <span class="p">(</span><span class="n">F</span><span class="p">.</span><span class="n">linear</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">q</span><span class="p">.</span><span class="nb">float</span><span class="p">()</span> <span class="o">*</span> <span class="n">scale</span><span class="p">,</span> <span class="n">layer</span><span class="p">.</span><span class="n">bias</span><span class="p">)</span> <span class="o">-</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">)).</span><span class="n">norm</span><span class="p">()</span> <span class="o">/</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">).</span><span class="n">norm</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"relative output error: </span><span class="si">{</span><span class="n">rel_err</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+
+<span class="c1"># Why per-channel scales matter: one outlier row ruins a single shared scale
+</span><span class="n">weight</span> <span class="o">=</span> <span class="n">layer</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="n">data</span><span class="p">.</span><span class="n">clone</span><span class="p">()</span>
+<span class="n">weight</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*=</span> <span class="mi">100</span>                                                <span class="c1"># an outlier output channel
+</span><span class="k">for</span> <span class="n">per_channel</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">False</span><span class="p">,</span> <span class="bp">True</span><span class="p">):</span>
+    <span class="n">q</span><span class="p">,</span> <span class="n">scale</span> <span class="o">=</span> <span class="n">quantize_int8</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="n">per_channel</span><span class="p">)</span>
+    <span class="n">err</span> <span class="o">=</span> <span class="p">((</span><span class="n">q</span><span class="p">.</span><span class="nb">float</span><span class="p">()</span> <span class="o">*</span> <span class="n">scale</span> <span class="o">-</span> <span class="n">weight</span><span class="p">)[</span><span class="mi">1</span><span class="p">:].</span><span class="n">norm</span><span class="p">()</span> <span class="o">/</span> <span class="n">weight</span><span class="p">[</span><span class="mi">1</span><span class="p">:].</span><span class="n">norm</span><span class="p">()).</span><span class="n">item</span><span class="p">()</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"per_channel=</span><span class="si">{</span><span class="n">per_channel</span><span class="si">}</span><span class="s">: error on the normal rows = </span><span class="si">{</span><span class="n">err</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">weights: fp32 67.1 MB -&gt; int8 16.8 MB (4.00x smaller)
+relative output error: 0.0039
+per_channel=False: error on the normal rows = 0.3626
+per_channel=True: error on the normal rows = 0.0039
+</code></pre>
+
+<p>A 4× reduction in weight memory costs about 0.4% error on this layer’s output. The outlier experiment shows the central problem of quantization: with one scale for the whole matrix, a single row 100 times larger stretches the scale so much that every other row is rounded to a handful of levels, and the error on those rows jumps to 36%. Per-channel scales contain the damage to one row. This toy dequantizes the whole matrix on every call, so it saves storage but not time; fast kernels read the 8-bit weights directly.</p>
+
+<p><strong>Follow-up:</strong> How would you go to 4 bits, and what do you do about outliers in the activations? Group-wise scales (one per 64 or 128 weights, as QLoRA and GPTQ use) keep 4-bit error manageable, and the <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch13_llm_inference.ipynb">Chapter 13 notebook</a> builds them; Question 7 below covers the activations.</p>
+
+<h2 id="summary">Summary</h2>
+
+<p>LoRA freezes $W$ and adds $\frac{\alpha}{r} BA$, with $B$ at zero so training starts from the pretrained model, and it merges into $W$ with no change in outputs. A KV cache is correct only if each new token uses its true position for RoPE and a bottom-right aligned mask, and the test is that cached and uncached generation agree exactly. Speculative decoding keeps the target distribution exact by resampling rejections from the residual $\max(0, p - q)$, and INT8 absmax quantization cuts weight memory 4× with small error, provided each output channel has its own scale. Part 6 turns to the losses that align the model and score its outputs.</p>
+
+<h2 id="interview-questions-and-answers">Interview Questions and Answers</h2>
+
+<h3 id="thread-1-parameter-efficient-fine-tuning">Thread 1: Parameter-Efficient Fine-Tuning</h3>
+
+<h4 id="question-1-why-is-b-initialized-to-zero-in-lora-and-what-would-happen-if-both-a-and-b-were-zero">Question 1. Why is $B$ initialized to zero in LoRA, and what would happen if both $A$ and $B$ were zero?</h4>
+
+<p>With $B = 0$, the update $BA$ is zero, so at step 0 the adapted model is exactly the pretrained model, and fine-tuning starts from known-good behavior instead of a randomly perturbed one. $A$ is random so that the gradient on $B$, which is proportional to $Ax$, is nonzero from the first step.</p>
+
+<p>If both were zero, both gradients would vanish: the gradient on $B$ depends on $A$ and the gradient on $A$ depends on $B$. The adapter would never move. Initializing $A$ to zero and $B$ randomly would also start at $BA = 0$ and can train; the common convention follows the original paper.</p>
+
+<h4 id="question-2-what-does-alpha-do-and-why-scale-by-alpha--r-instead-of-just-alpha">Question 2. What does $\alpha$ do, and why scale by $\alpha / r$ instead of just $\alpha$?</h4>
+
+<p>$\alpha$ sets how strongly the adapter changes the layer’s output, and Chapter 10 describes it as a volume knob. Dividing by $r$ is meant to keep the update’s size stable when you change the rank: a larger $r$ sums more rank-one terms, and the $1/r$ factor compensates, so trying $r = 8$ and $r = 32$ needs less retuning of the learning rate.</p>
+
+<p>The $1/r$ factor over-corrects at large ranks, though. Kalajdzievski (2023) showed it slows learning as $r$ grows and proposed dividing by $\sqrt{r}$ instead (rank-stabilized LoRA, PEFT’s <code>use_rslora=True</code>). A common heuristic is to fix $\alpha = 2r$, as in our <code>r=8, alpha=16</code> and PEFT’s <code>r=16, lora_alpha=32</code>, and tune the rank and target modules first. The QLoRA paper’s <code>r=64, lora_alpha=16</code> is a reminder that a scale below 1 is also common.</p>
+
+<h4 id="question-3-you-merged-the-adapter-for-deployment-when-would-you-keep-it-separate-instead">Question 3. You merged the adapter for deployment. When would you keep it separate instead?</h4>
+
+<p>Merge when one adapter serves all traffic: the model returns to its original architecture, inference costs exactly what it did before, and no serving code needs to know about LoRA.</p>
+
+<p>Keep adapters separate when you serve many of them. One base model plus a 10–50 MB adapter per tenant or task is far cheaper than a full copy of the weights per tenant, and serving systems can batch requests that use different adapters on the same base. Two caveats: merging into a quantized base, as in QLoRA, requires dequantizing first or accepting extra rounding error, because $W + \frac{\alpha}{r}BA$ no longer lies on the 4-bit grid; and once merged, the adapter cannot easily be removed again.</p>
+
+<h3 id="thread-2-serving-the-model">Thread 2: Serving the Model</h3>
+
+<h4 id="question-4-walk-me-through-what-changes-in-attention-when-you-add-a-kv-cache">Question 4. Walk me through what changes in attention when you add a KV cache.</h4>
+
+<p>During decode the query has length 1 while the keys and values have length $T_{\text{past}} + 1$, and the cache is stored at <code>n_kv_heads</code>, before any GQA expansion. RoPE uses the cache length as the new token’s position, and the mask is bottom-right aligned, the two invariants the KV-cache block tested.</p>
+
+<p>A good follow-on is <em>chunked prefill</em>, where a long prompt is fed in pieces so decode requests can share the GPU between chunks. Then each chunk has $T_q &gt; 1$ queries against $T_k &gt; T_q$ keys, and query $i$ of the chunk sits at absolute position $T_k - T_q + i$. Part 3’s <code>tril(diagonal=T_k - T_q)</code> handles that case without change, which is exactly why it was written with the offset; a plain <code>tril</code>, or <code>is_causal=True</code> in the fused kernel, would let each chunk see too little of the cache.</p>
+
+<h4 id="question-5-how-much-memory-does-the-kv-cache-take-and-how-does-that-drive-serving-decisions">Question 5. How much memory does the KV cache take, and how does that drive serving decisions?</h4>
+
+<p>Part 3’s <code>kv_cache_gb</code> gives the numbers: 10.7 GB for one 4,096-token sequence on a Llama-2-70B-shaped model with full multi-head attention in <code>float16</code>, and 1.3 GB with its 8 KV heads. Multiply by the number of concurrent sequences, and the cache, not the weights, often decides how many requests fit on a GPU.</p>
+
+<p>That drives architectural choices such as GQA and multi-head latent attention (MLA; DeepSeek-AI, 2024, which caches a compressed latent vector instead of full keys and values), quantizing the cache to 8 bits, and memory managers such as PagedAttention that allocate cache in fixed-size blocks to avoid fragmentation. Chapter 13 covers each of these.</p>
+
+<h4 id="question-6-in-speculative-decoding-why-must-a-rejected-token-be-resampled-from-max0-p---q-rather-than-from-p">Question 6. In speculative decoding, why must a rejected token be resampled from $\max(0, p - q)$ rather than from $p$?</h4>
+
+<p>The probability of emitting token $x$ has two parts: the draft proposes $x$ and it is accepted, which happens with probability $q(x) \min(1, p(x)/q(x)) = \min(p(x), q(x))$, or the draft is rejected and $x$ is drawn as the replacement. For the total to equal $p(x)$, the replacement must supply exactly $p(x) - \min(p(x), q(x)) = \max(0, p(x) - q(x))$, normalized, which is the residual distribution.</p>
+
+<p>Resampling from $p$ double-counts the overlap region that acceptance already covers. In our experiment, changing that one line raised the total variation distance from the exact distribution to about 0.09, ten times the sampling-noise level of the correct version. With greedy decoding the rule simplifies: accept while the draft token equals the target’s argmax, and emit the target’s argmax at the first mismatch.</p>
+
+<h4 id="question-7-why-does-per-channel-int8-quantization-work-so-much-better-than-per-tensor-and-what-remains-hard">Question 7. Why does per-channel INT8 quantization work so much better than per-tensor, and what remains hard?</h4>
+
+<p>With one scale per tensor, the largest weight anywhere sets the step size for every weight, so one outlier channel leaves the normal weights with only a few distinct levels (36% error in our test against 0.4% per channel). The per-channel scales add almost nothing to storage: one <code>float32</code> per row of 4,096 weights.</p>
+
+<p>What remains hard is outliers in the <em>activations</em>. Some input features in large LLMs are orders of magnitude larger than the others, and quantizing activations to 8 bits with a shared scale destroys the small ones. LLM.int8() (Dettmers et al., 2022) keeps those outlier feature dimensions in 16 bits, and SmoothQuant (Xiao et al., 2022) migrates the difficulty from activations to weights with a per-channel rescaling. Weight-only methods leave activations in 16 bits and spend their effort on the weights: GPTQ (Frantar et al., 2022) adjusts the remaining weights to compensate for each rounding error, and AWQ (Lin et al., 2023) rescales the input channels that matter most before rounding. Chapter 13 covers all four.</p>
+
+<h2 id="references">References</h2>
+
+<p>Chen, Charlie, Sebastian Borgeaud, Geoffrey Irving, et al. 2023. “Accelerating Large Language Model Decoding with Speculative Sampling.” Preprint, arXiv, February 2. https://arxiv.org/abs/2302.01318.</p>
+
+<p>DeepSeek-AI. 2024. “DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model.” Preprint, arXiv, May 7. https://arxiv.org/abs/2405.04434.</p>
+
+<p>Dettmers, Tim, Mike Lewis, Younes Belkada, et al. 2022. “LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale.” Preprint, arXiv, August 15. https://arxiv.org/abs/2208.07339.</p>
+
+<p>Dettmers, Tim, Artidoro Pagnoni, Ari Holtzman, et al. 2023. “QLoRA: Efficient Finetuning of Quantized LLMs.” Preprint, arXiv, May 23. https://arxiv.org/abs/2305.14314.</p>
+
+<p>Frantar, Elias, Saleh Ashkboos, Torsten Hoefler, et al. 2022. “GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers.” Preprint, arXiv, October 31. https://arxiv.org/abs/2210.17323.</p>
+
+<p>Hu, Edward J., Yelong Shen, Phillip Wallis, et al. 2021. “LoRA: Low-Rank Adaptation of Large Language Models.” Preprint, arXiv, June 17. https://arxiv.org/abs/2106.09685.</p>
+
+<p>Kalajdzievski, Damjan. 2023. “A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA.” Preprint, arXiv, November 28. https://arxiv.org/abs/2312.03732.</p>
+
+<p>Kwon, Woosuk, Zhuohan Li, Siyuan Zhuang, et al. 2023. “Efficient Memory Management for Large Language Model Serving with PagedAttention.” Preprint, arXiv, September 12. https://arxiv.org/abs/2309.06180.</p>
+
+<p>Leviathan, Yaniv, Matan Kalman, and Yossi Matias. 2023. “Fast Inference from Transformers via Speculative Decoding.” In Proceedings of the 40th International Conference on Machine Learning (ICML 2023). https://arxiv.org/abs/2211.17192.</p>
+
+<p>Lin, Ji, Jiaming Tang, Haotian Tang, et al. 2023. “AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration.” Preprint, arXiv, June 1. https://arxiv.org/abs/2306.00978.</p>
+
+<p>Xiao, Guangxuan, Ji Lin, Mickael Seznec, et al. 2022. “SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models.” Preprint, arXiv, November 18. https://arxiv.org/abs/2211.10438.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>

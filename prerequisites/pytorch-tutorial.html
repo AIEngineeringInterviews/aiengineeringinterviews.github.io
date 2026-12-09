@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PyTorch Part 1: Fundamentals</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="pytorch-part-1-fundamentals">PyTorch Part 1: Fundamentals</h1>
+
+<p>Interviewers often open a coding round with “write me a training loop from memory.” By the end of this page you can, and you can explain every line of it.</p>
+
+<p>This short tutorial gives you the PyTorch knowledge needed for the rest of <em>AI Engineering Interviews</em>. It won’t make you a PyTorch expert, but it will make you comfortable reading, writing, and explaining the kind of PyTorch code that appears in AI engineering interviews: tensors, gradients, models, datasets, and training loops.</p>
+
+<h2 id="what-you-should-know-after-this-tutorial">What You Should Know After This Tutorial</h2>
+
+<p>By the end, you should be able to:</p>
+
+<ul>
+  <li>Create and manipulate tensors.</li>
+  <li>Move tensors and models to CPU, GPU, or Apple Silicon/MPS.</li>
+  <li>Use automatic differentiation with <code>loss.backward()</code>.</li>
+  <li>Define a neural network with <code>torch.nn.Module</code>.</li>
+  <li>Load data with <code>Dataset</code> and <code>DataLoader</code>.</li>
+  <li>Write a standard training loop.</li>
+  <li>Save and load model weights.</li>
+  <li>Explain what each part of a PyTorch training script is doing.</li>
+</ul>
+
+<p>This page is Part 1 of a six-part PyTorch series. It covers the PyTorch you need to run the training ideas of Chapter 6 (Machine Learning Foundation) and every code block on this site. Parts 2 through 6 build on it, turning the formulas and architectures from the later chapters into code you can run on a laptop CPU; the list at the end of this page links to each one.</p>
+
+<p>The code blocks build on each other and run top to bottom in one session on a CPU; the companion notebook <a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part1_fundamentals.ipynb">part1_fundamentals.ipynb</a> has them all in order. Each block opens with the question an interviewer would ask and closes with the follow-up they would ask next.</p>
+
+<h2 id="the-mental-model">The Mental Model</h2>
+
+<p>PyTorch is built around a few core ideas:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Concept</th>
+      <th>What it means</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>torch.Tensor</code></td>
+      <td>The main data structure. Similar to a NumPy array, but designed for deep learning and accelerator execution.</td>
+    </tr>
+    <tr>
+      <td><code>autograd</code></td>
+      <td>PyTorch’s automatic differentiation system. It tracks operations and computes gradients.</td>
+    </tr>
+    <tr>
+      <td><code>nn.Module</code></td>
+      <td>The base class for neural network models and layers.</td>
+    </tr>
+    <tr>
+      <td><code>Dataset</code></td>
+      <td>Defines how to access one training example.</td>
+    </tr>
+    <tr>
+      <td><code>DataLoader</code></td>
+      <td>Turns a dataset into shuffled mini-batches.</td>
+    </tr>
+    <tr>
+      <td><code>Optimizer</code></td>
+      <td>Updates model parameters using gradients.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Interview question:</strong> Can you write, from memory, the five lines at the heart of every PyTorch training step, in order?</p>
+
+<p>A PyTorch training loop usually follows this pattern:</p>
+
+<pre><code class="language-text">for inputs, labels in dataloader:
+    predictions = model(inputs)
+    loss = loss_fn(predictions, labels)
+
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+</code></pre>
+
+<p>Every supervised training script is a variation on these five lines. The rest of this page builds each piece until the loop runs for real.</p>
+
+<p><strong>Follow-up:</strong> Before we run it, what is the <code>inputs</code> tensor, and how do you create one and check its shape? The next block answers it.</p>
+
+<h2 id="tensors">Tensors</h2>
+
+<p>A tensor is a multi-dimensional array. Scalars, vectors, matrices, and batches of data can all be represented as tensors.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="nn">torch</span>
+
+<span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="c1"># Scalar: shape []
+</span><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">3.0</span><span class="p">)</span>
+
+<span class="c1"># Vector: shape [3]
+</span><span class="n">v</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
+
+<span class="c1"># Matrix: shape [2, 3]
+</span><span class="n">m</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span>
+    <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span>
+    <span class="p">[</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">6.0</span><span class="p">],</span>
+<span class="p">])</span>
+
+<span class="c1"># Random tensor: shape [4, 5]
+</span><span class="n">r</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+
+<span class="k">print</span><span class="p">(</span><span class="n">x</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">v</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">torch.Size([])
+torch.Size([3])
+torch.Size([2, 3])
+torch.Size([4, 5])
+</code></pre>
+
+<p>A scalar has an empty shape, and every added dimension adds one entry to <code>shape</code>. The seed makes the random numbers on this page repeat exactly from run to run.</p>
+
+<p><strong>Follow-up:</strong> How do you multiply a 2×3 matrix by a 3×4 matrix and turn each row of the result into probabilities? What shape comes out, and how do you check the rows? The next block answers it.</p>
+
+<p>Common tensor operations:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">a</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+
+<span class="c1"># Matrix multiplication: [2, 3] @ [3, 4] -&gt; [2, 4]
+</span><span class="n">c</span> <span class="o">=</span> <span class="n">a</span> <span class="o">@</span> <span class="n">b</span>
+
+<span class="n">d</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">relu</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>                 <span class="c1"># element-wise
+</span><span class="n">e</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>      <span class="c1"># row-wise: normalizes along the last dimension
+</span>
+<span class="k">print</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="nb">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>  <span class="c1"># each row sums to 1
+</span></code></pre></div></div>
+
+<pre><code class="language-text">torch.Size([2, 4])
+tensor([1., 1.])
+</code></pre>
+
+<p>The inner dimensions (3 and 3) must match and disappear, so the result is 2×4. <code>relu</code> acts on each entry alone, while <code>softmax</code> needs the whole row, which is why it takes a <code>dim</code> argument.</p>
+
+<p><strong>Follow-up:</strong> In LLM code you’ll see <code>input_ids</code>, embeddings, and logits. What shape does each one have? The next block answers it.</p>
+
+<h3 id="shape-discipline">Shape Discipline</h3>
+
+<p>Most PyTorch bugs are shape bugs. In AI engineering interviews, you should be able to reason about shapes.</p>
+
+<p>For example, in a language model:</p>
+
+<pre><code class="language-text">input_ids:          [batch_size, sequence_length]
+token_embeddings:  [batch_size, sequence_length, hidden_dim]
+logits:            [batch_size, sequence_length, vocab_size]
+</code></pre>
+
+<p>When something breaks, print shapes first:</p>
+
+<pre><code class="language-text">print("inputs:", inputs.shape)
+print("labels:", labels.shape)
+print("logits:", logits.shape)
+</code></pre>
+
+<p><strong>Interview question:</strong> Show me how you’d split a <code>(B, T, 64)</code> activation into 4 attention heads and merge it back. Why does the merge need <code>.contiguous()</code>?</p>
+
+<p>Three operations do most of the reshaping in transformer code: <code>view</code> regroups the same memory into new dimensions, <code>transpose</code> swaps two dimensions, and <em>broadcasting</em> lets a smaller tensor act as if it were copied along missing dimensions. The same block shows broadcasting, which the softmax in Part 2 relies on.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>                      <span class="c1"># (B, T, d)
+</span><span class="n">heads</span> <span class="o">=</span> <span class="n">x</span><span class="p">.</span><span class="n">view</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">16</span><span class="p">).</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>    <span class="c1"># (B, H, T, d_k): split d into 4 heads of 16
+</span><span class="k">print</span><span class="p">(</span><span class="n">heads</span><span class="p">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">heads</span><span class="p">.</span><span class="n">is_contiguous</span><span class="p">())</span>      <span class="c1"># transpose changes strides, not memory
+</span><span class="n">merged</span> <span class="o">=</span> <span class="n">heads</span><span class="p">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">).</span><span class="n">contiguous</span><span class="p">().</span><span class="n">view</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>   <span class="c1"># back to (B, T, d)
+</span><span class="k">assert</span> <span class="n">torch</span><span class="p">.</span><span class="n">equal</span><span class="p">(</span><span class="n">merged</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span>
+
+<span class="n">scale</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span>                        <span class="c1"># (d,)
+</span><span class="k">print</span><span class="p">((</span><span class="n">x</span> <span class="o">*</span> <span class="n">scale</span><span class="p">).</span><span class="n">shape</span><span class="p">)</span>                       <span class="c1"># broadcasting: (d,) stretches over B and T
+</span><span class="n">row_max</span> <span class="o">=</span> <span class="n">x</span><span class="p">.</span><span class="n">amax</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>         <span class="c1"># (B, T, 1): keepdim makes it broadcast back
+</span><span class="k">print</span><span class="p">(</span><span class="n">row_max</span><span class="p">.</span><span class="n">shape</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">row_max</span><span class="p">).</span><span class="n">shape</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">torch.Size([2, 4, 6, 16]) False
+torch.Size([2, 6, 64])
+torch.Size([2, 6, 1]) torch.Size([2, 6, 64])
+</code></pre>
+
+<p>The head split round-trips exactly, but only after <code>.contiguous()</code>, because <code>transpose</code> leaves the memory in its old order. Broadcasting lines up shapes from the right and stretches size-1 (or missing) dimensions; most silent shape bugs are a broadcast you did not intend.</p>
+
+<p><strong>Follow-up:</strong> Every one of those tensors is <code>float32</code>. How much memory does that cost, and how would you halve it? The next block answers it.</p>
+
+<h3 id="data-types-and-memory">Data Types and Memory</h3>
+
+<p>Every tensor also has a <em>dtype</em>, which fixes how many bytes each number takes. That choice largely sets how much memory a model needs, which is why mixed-precision training (Chapter 9) and quantization (Chapter 13) both start from changing dtypes.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">weights</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>                 <span class="c1"># float32 by default
+</span><span class="k">for</span> <span class="n">dtype</span> <span class="ow">in</span> <span class="p">[</span><span class="n">torch</span><span class="p">.</span><span class="n">float32</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">bfloat16</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="n">int8</span><span class="p">]:</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">weights</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+    <span class="n">megabytes</span> <span class="o">=</span> <span class="n">t</span><span class="p">.</span><span class="n">element_size</span><span class="p">()</span> <span class="o">*</span> <span class="n">t</span><span class="p">.</span><span class="n">nelement</span><span class="p">()</span> <span class="o">/</span> <span class="mf">1e6</span>
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"</span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span><span class="si">:</span><span class="mi">15</span><span class="n">s</span><span class="si">}</span><span class="s"> </span><span class="si">{</span><span class="n">megabytes</span><span class="si">:</span><span class="p">.</span><span class="mi">0</span><span class="n">f</span><span class="si">}</span><span class="s"> MB"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">torch.float32   4 MB
+torch.float16   2 MB
+torch.bfloat16  2 MB
+torch.int8      1 MB
+</code></pre>
+
+<p>A million parameters cost 4 MB in <code>float32</code>, and each halving of the bytes per element halves the memory.</p>
+
+<p><strong>Follow-up:</strong> <code>float16</code> and <code>bfloat16</code> are both 2 bytes. Why do most large training runs choose <code>bfloat16</code>? The next block answers it.</p>
+
+<p>The two 16-bit formats use their bits differently. <code>float16</code> keeps more precision but overflows above 65,504, while <code>bfloat16</code> keeps the same exponent range as <code>float32</code> and gives up precision instead:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">big</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">70000.0</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">big</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">float16</span><span class="p">),</span> <span class="n">big</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">bfloat16</span><span class="p">))</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">tensor(inf, dtype=torch.float16) tensor(70144., dtype=torch.bfloat16)
+</code></pre>
+
+<p>That range is why <code>bfloat16</code> is the usual choice for training large models.</p>
+
+<p><strong>Follow-up:</strong> Your weights are on a GPU and your batch is on the CPU. What happens, and how do you write device-agnostic code? The next block answers it.</p>
+
+<h2 id="devices-cpu-cuda-and-mps">Devices: CPU, CUDA, and MPS</h2>
+
+<p>PyTorch tensors and models must live on the same device. On a laptop, you may use CPU. On NVIDIA GPUs, use CUDA. On Apple Silicon, you may use MPS.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">if</span> <span class="n">torch</span><span class="p">.</span><span class="n">cuda</span><span class="p">.</span><span class="n">is_available</span><span class="p">():</span>
+    <span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">device</span><span class="p">(</span><span class="s">"cuda"</span><span class="p">)</span>
+<span class="k">elif</span> <span class="n">torch</span><span class="p">.</span><span class="n">backends</span><span class="p">.</span><span class="n">mps</span><span class="p">.</span><span class="n">is_available</span><span class="p">():</span>
+    <span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">device</span><span class="p">(</span><span class="s">"mps"</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">device</span><span class="p">(</span><span class="s">"cpu"</span><span class="p">)</span>
+
+<span class="k">print</span><span class="p">(</span><span class="s">"Using device:"</span><span class="p">,</span> <span class="n">device</span><span class="p">)</span>
+
+<span class="c1"># Move tensors and models to the device
+</span><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">10</span><span class="p">).</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">).</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">y</span><span class="p">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">y</span><span class="p">.</span><span class="n">device</span><span class="p">.</span><span class="nb">type</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">Using device: mps
+torch.Size([32, 1]) mps
+</code></pre>
+
+<p>The run above was on an Apple Silicon Mac; on other machines both lines say <code>cuda</code> or <code>cpu</code>. A common error is having the model on one device and the data on another, which raises a <code>RuntimeError</code> on the first forward pass.</p>
+
+<p><strong>Follow-up:</strong> How do you compute a gradient without any optimizer, say the derivative of $x^2 + 3x + 1$ at $x = 2$, and what happens if you call <code>backward()</code> twice? The next block answers it.</p>
+
+<h2 id="autograd-how-pytorch-computes-gradients">Autograd: How PyTorch Computes Gradients</h2>
+
+<p>PyTorch can automatically compute derivatives of a loss with respect to model parameters.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+
+<span class="n">y</span> <span class="o">=</span> <span class="n">x</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="mi">1</span>
+<span class="n">y</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="n">x</span><span class="p">.</span><span class="n">grad</span><span class="p">)</span>  <span class="c1"># derivative of x^2 + 3x + 1 at x=2 is 2x + 3 = 7
+</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">x</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="mi">1</span>   <span class="c1"># build the graph again and call backward a second time
+</span><span class="n">y</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="n">x</span><span class="p">.</span><span class="n">grad</span><span class="p">)</span>  <span class="c1"># 7 + 7: the new gradient is added to the old one
+</span></code></pre></div></div>
+
+<pre><code class="language-text">tensor(7.)
+tensor(14.)
+</code></pre>
+
+<p>What happened?</p>
+
+<ol>
+  <li><code>requires_grad=True</code> tells PyTorch to track operations involving <code>x</code>.</li>
+  <li><code>y.backward()</code> computes the gradient of <code>y</code> with respect to <code>x</code>.</li>
+  <li>The result is stored in <code>x.grad</code>.</li>
+  <li>The second <code>backward()</code> <em>added</em> its 7 to the stored 7 instead of replacing it.</li>
+</ol>
+
+<p>In neural network training, the same idea applies, but the loss depends on many parameters instead of one scalar.</p>
+
+<blockquote>
+  <p><strong>Interview tip:</strong> If you are asked how backpropagation works in PyTorch, describe three steps. The forward pass records every operation in a graph; <code>backward()</code> walks that graph in reverse, applying the chain rule at each node; and each parameter’s gradient is <em>added</em> into its <code>.grad</code> field, which is why the optimizer loop has to clear gradients between steps.</p>
+</blockquote>
+
+<p><strong>Follow-up:</strong> Why would PyTorch add into <code>.grad</code> instead of overwriting it? Question 2 below answers it.</p>
+
+<h2 id="building-models-with-nnmodule">Building Models with <code>nn.Module</code></h2>
+
+<p>In PyTorch, a model is usually a class that inherits from <code>torch.nn.Module</code>.</p>
+
+<p><strong>Interview question:</strong> How do you write a two-layer MLP classifier as an <code>nn.Module</code>, and what shape comes out when you run a batch of 5 examples through it?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="nn">torch</span> <span class="kn">import</span> <span class="n">nn</span>
+
+<span class="k">class</span> <span class="nc">SimpleClassifier</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">num_classes</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">().</span><span class="n">__init__</span><span class="p">()</span>
+
+        <span class="bp">self</span><span class="p">.</span><span class="n">network</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Sequential</span><span class="p">(</span>
+            <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">input_dim</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">),</span>
+            <span class="n">nn</span><span class="p">.</span><span class="n">ReLU</span><span class="p">(),</span>
+            <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">hidden_dim</span><span class="p">,</span> <span class="n">num_classes</span><span class="p">),</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">network</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">SimpleClassifier</span><span class="p">(</span><span class="n">input_dim</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">num_classes</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>      <span class="c1"># 5 examples, 10 features each
+</span><span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>           <span class="c1"># shape: [5, 2]
+</span>
+<span class="k">print</span><span class="p">(</span><span class="n">logits</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">torch.Size([5, 2])
+</code></pre>
+
+<p>The model returns one raw score per class for each example. The <code>forward</code> method defines the computation. You do not usually call <code>model.forward(x)</code> directly. You call <code>model(x)</code>, which lets PyTorch run hooks and internal module logic correctly.</p>
+
+<p><strong>Follow-up:</strong> Which loss do you train it with, and does that loss take logits or probabilities? The next block answers it.</p>
+
+<h2 id="loss-functions">Loss Functions</h2>
+
+<p>A loss function measures how wrong the model is. For regression, use <code>nn.MSELoss()</code>. For classification with integer labels, use <code>nn.CrossEntropyLoss()</code>.</p>
+
+<p>Important: <code>nn.CrossEntropyLoss()</code> expects raw logits, not probabilities. Do <strong>not</strong> apply <code>softmax</code> before passing logits into cross-entropy, because the loss already includes the log-softmax operation internally.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="n">labels</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="k">print</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">CrossEntropyLoss</span><span class="p">()(</span><span class="n">logits</span><span class="p">,</span> <span class="n">labels</span><span class="p">))</span>                         <span class="c1"># correct: raw logits
+</span><span class="k">print</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">CrossEntropyLoss</span><span class="p">()(</span><span class="n">torch</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">labels</span><span class="p">))</span>      <span class="c1"># incorrect: softmax applied twice
+</span></code></pre></div></div>
+
+<pre><code class="language-text">tensor(1.2265)
+tensor(1.1159)
+</code></pre>
+
+<p>Both lines run without an error and print plausible numbers, which is what makes the bug dangerous. The second one squashes the inputs into $[0, 1]$ before a second softmax, so even a perfect model’s loss cannot fall below $\ln(1 + 2/e) \approx 0.55$ with three classes, and its gradients are much weaker.</p>
+
+<p>For classification with <code>CrossEntropyLoss</code>, labels should usually be:</p>
+
+<pre><code class="language-text">shape: [batch_size]
+dtype: torch.long
+</code></pre>
+
+<p>A one-hot <code>long</code> tensor raises an error. (Float class probabilities of shape <code>[batch_size, num_classes]</code> also work, which is how label smoothing and distillation targets are passed.)</p>
+
+<p><strong>Follow-up:</strong> Now feed the model real data. How do you build a dataset and serve it in shuffled mini-batches? The next block answers it.</p>
+
+<h2 id="dataset-and-dataloader">Dataset and DataLoader</h2>
+
+<p>A <code>Dataset</code> defines how to access one example. A <code>DataLoader</code> batches, shuffles, and iterates over the dataset.</p>
+
+<p>Here is a small synthetic classification dataset:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="nn">torch.utils.data</span> <span class="kn">import</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">DataLoader</span>
+
+<span class="k">class</span> <span class="nc">SyntheticDataset</span><span class="p">(</span><span class="n">Dataset</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">input_dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">):</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randn</span><span class="p">(</span><span class="n">n_samples</span><span class="p">,</span> <span class="n">input_dim</span><span class="p">)</span>
+
+        <span class="c1"># Create labels from a simple rule.
+</span>        <span class="c1"># If the sum of the first three features is positive, label = 1; else label = 0.
+</span>        <span class="n">scores</span> <span class="o">=</span> <span class="bp">self</span><span class="p">.</span><span class="n">x</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">].</span><span class="nb">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="bp">self</span><span class="p">.</span><span class="n">y</span> <span class="o">=</span> <span class="p">(</span><span class="n">scores</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">).</span><span class="nb">long</span><span class="p">()</span>
+
+    <span class="k">def</span> <span class="nf">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">x</span><span class="p">)</span>
+
+    <span class="k">def</span> <span class="nf">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idx</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="p">.</span><span class="n">x</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span> <span class="bp">self</span><span class="p">.</span><span class="n">y</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+
+<span class="c1"># Create a dataloader
+</span><span class="n">dataset</span> <span class="o">=</span> <span class="n">SyntheticDataset</span><span class="p">(</span><span class="n">n_samples</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">input_dim</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+
+<span class="n">dataloader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span>
+    <span class="n">dataset</span><span class="p">,</span>
+    <span class="n">batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
+    <span class="n">shuffle</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Inspect one batch
+</span><span class="n">batch_x</span><span class="p">,</span> <span class="n">batch_y</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">dataloader</span><span class="p">))</span>
+
+<span class="k">print</span><span class="p">(</span><span class="n">batch_x</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>  <span class="c1"># [32, 10]
+</span><span class="k">print</span><span class="p">(</span><span class="n">batch_y</span><span class="p">.</span><span class="n">shape</span><span class="p">)</span>  <span class="c1"># [32]
+</span></code></pre></div></div>
+
+<pre><code class="language-text">torch.Size([32, 10])
+torch.Size([32])
+</code></pre>
+
+<p>The <code>DataLoader</code> stacks 32 examples into one batch tensor and 32 integer labels into another, which is exactly the shape <code>CrossEntropyLoss</code> expects.</p>
+
+<p><strong>Follow-up:</strong> How do you train the classifier on this data for five epochs and report loss and accuracy per epoch? The next block answers it.</p>
+
+<h2 id="a-complete-training-loop">A Complete Training Loop</h2>
+
+<p>Here is everything so far in one loop, trained on the synthetic dataset.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="c1"># SimpleClassifier and SyntheticDataset are defined above; device comes from the Devices section.
+</span><span class="n">dataset</span> <span class="o">=</span> <span class="n">SyntheticDataset</span><span class="p">(</span><span class="n">n_samples</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">input_dim</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">dataloader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">SimpleClassifier</span><span class="p">(</span><span class="n">input_dim</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">num_classes</span><span class="o">=</span><span class="mi">2</span><span class="p">).</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+<span class="n">loss_fn</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">CrossEntropyLoss</span><span class="p">()</span>
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+
+<span class="n">num_epochs</span> <span class="o">=</span> <span class="mi">5</span>
+
+<span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_epochs</span><span class="p">):</span>
+    <span class="n">model</span><span class="p">.</span><span class="n">train</span><span class="p">()</span>
+
+    <span class="n">total_loss</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">correct</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">for</span> <span class="n">batch_x</span><span class="p">,</span> <span class="n">batch_y</span> <span class="ow">in</span> <span class="n">dataloader</span><span class="p">:</span>
+        <span class="n">batch_x</span> <span class="o">=</span> <span class="n">batch_x</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">batch_y</span> <span class="o">=</span> <span class="n">batch_y</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">batch_x</span><span class="p">)</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss_fn</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">batch_y</span><span class="p">)</span>
+
+        <span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+        <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+        <span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+
+        <span class="n">total_loss</span> <span class="o">+=</span> <span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span> <span class="o">*</span> <span class="n">batch_x</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+        <span class="n">predictions</span> <span class="o">=</span> <span class="n">logits</span><span class="p">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">correct</span> <span class="o">+=</span> <span class="p">(</span><span class="n">predictions</span> <span class="o">==</span> <span class="n">batch_y</span><span class="p">).</span><span class="nb">sum</span><span class="p">().</span><span class="n">item</span><span class="p">()</span>
+        <span class="n">total</span> <span class="o">+=</span> <span class="n">batch_x</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+    <span class="n">avg_loss</span> <span class="o">=</span> <span class="n">total_loss</span> <span class="o">/</span> <span class="n">total</span>
+    <span class="n">accuracy</span> <span class="o">=</span> <span class="n">correct</span> <span class="o">/</span> <span class="n">total</span>
+
+    <span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"Epoch </span><span class="si">{</span><span class="n">epoch</span> <span class="o">+</span> <span class="mi">1</span><span class="si">}</span><span class="s">: loss=</span><span class="si">{</span><span class="n">avg_loss</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">, accuracy=</span><span class="si">{</span><span class="n">accuracy</span><span class="si">:</span><span class="p">.</span><span class="mi">4</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">Epoch 1: loss=0.7380, accuracy=0.4770
+Epoch 2: loss=0.6369, accuracy=0.6860
+Epoch 3: loss=0.5577, accuracy=0.7950
+Epoch 4: loss=0.4806, accuracy=0.8690
+Epoch 5: loss=0.4073, accuracy=0.9080
+</code></pre>
+
+<p>What each line means:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Code</th>
+      <th>Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>model.train()</code></td>
+      <td>Puts the model in training mode. Important for dropout and normalization layers.</td>
+    </tr>
+    <tr>
+      <td><code>logits = model(batch_x)</code></td>
+      <td>Runs the forward pass.</td>
+    </tr>
+    <tr>
+      <td><code>loss = loss_fn(logits, batch_y)</code></td>
+      <td>Computes how wrong the model is.</td>
+    </tr>
+    <tr>
+      <td><code>optimizer.zero_grad()</code></td>
+      <td>Clears old gradients from the previous step.</td>
+    </tr>
+    <tr>
+      <td><code>loss.backward()</code></td>
+      <td>Computes gradients through backpropagation.</td>
+    </tr>
+    <tr>
+      <td><code>optimizer.step()</code></td>
+      <td>Updates model parameters.</td>
+    </tr>
+    <tr>
+      <td><code>loss.item()</code></td>
+      <td>Converts a scalar tensor into a Python number for logging.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Follow-up:</strong> That final accuracy was measured on the training data. How do you evaluate properly, and which two switches do you flip? The next block answers it.</p>
+
+<h2 id="evaluation-mode">Evaluation Mode</h2>
+
+<p>During evaluation, you usually do not want PyTorch to track gradients. Always measure on examples the model did not train on; the accuracy printed by the last epoch is training accuracy.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">val_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">SyntheticDataset</span><span class="p">(</span><span class="n">n_samples</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">input_dim</span><span class="o">=</span><span class="mi">10</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>   <span class="c1"># fresh examples
+</span>
+<span class="n">model</span><span class="p">.</span><span class="nb">eval</span><span class="p">()</span>
+
+<span class="n">correct</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+
+<span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="n">no_grad</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">batch_x</span><span class="p">,</span> <span class="n">batch_y</span> <span class="ow">in</span> <span class="n">val_loader</span><span class="p">:</span>
+        <span class="n">batch_x</span> <span class="o">=</span> <span class="n">batch_x</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">batch_y</span> <span class="o">=</span> <span class="n">batch_y</span><span class="p">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">batch_x</span><span class="p">)</span>
+        <span class="n">predictions</span> <span class="o">=</span> <span class="n">logits</span><span class="p">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="n">correct</span> <span class="o">+=</span> <span class="p">(</span><span class="n">predictions</span> <span class="o">==</span> <span class="n">batch_y</span><span class="p">).</span><span class="nb">sum</span><span class="p">().</span><span class="n">item</span><span class="p">()</span>
+        <span class="n">total</span> <span class="o">+=</span> <span class="n">batch_x</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"Validation accuracy: </span><span class="si">{</span><span class="n">correct</span> <span class="o">/</span> <span class="n">total</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">Validation accuracy: 0.895
+</code></pre>
+
+<p>The held-out accuracy, 0.895, is a little below the last epoch’s training accuracy of 0.908, as you would expect.</p>
+
+<p><code>model.eval()</code> switches dropout and normalization layers to inference behavior, and <code>torch.no_grad()</code> stops autograd from recording the graph, which saves memory and compute. They do different jobs, so use both.</p>
+
+<p><strong>Follow-up:</strong> How do you save the trained model and load it into a fresh instance on the CPU? The next block answers it.</p>
+
+<h2 id="saving-and-loading-models">Saving and Loading Models</h2>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Save model weights
+</span><span class="n">torch</span><span class="p">.</span><span class="n">save</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">state_dict</span><span class="p">(),</span> <span class="s">"simple_classifier.pt"</span><span class="p">)</span>
+
+<span class="c1"># Load model weights
+</span><span class="n">model</span> <span class="o">=</span> <span class="n">SimpleClassifier</span><span class="p">(</span><span class="n">input_dim</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">num_classes</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="k">print</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="s">"simple_classifier.pt"</span><span class="p">,</span> <span class="n">map_location</span><span class="o">=</span><span class="s">"cpu"</span><span class="p">)))</span>
+<span class="n">model</span><span class="p">.</span><span class="nb">eval</span><span class="p">()</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">&lt;All keys matched successfully&gt;
+</code></pre>
+
+<p><code>load_state_dict</code> reports that every saved tensor found a matching parameter. In most cases, save the <code>state_dict</code>, not the entire model object. The <code>state_dict</code> contains the learned weights and is more portable.</p>
+
+<p><strong>Follow-up:</strong> What else would you save to <em>resume</em> training rather than just run inference? The optimizer’s and learning-rate scheduler’s <code>state_dict</code>s and the step count, which Part 4 adds to its checkpoints.</p>
+
+<h2 id="common-pytorch-mistakes">Common PyTorch Mistakes</h2>
+
+<p><strong>Interview question:</strong> This training loop has four bugs, and it still runs. Can you find them?</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">buggy_model</span> <span class="o">=</span> <span class="n">SimpleClassifier</span><span class="p">(</span><span class="n">input_dim</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">num_classes</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">buggy_model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
+    <span class="n">total_loss</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">for</span> <span class="n">batch_x</span><span class="p">,</span> <span class="n">batch_y</span> <span class="ow">in</span> <span class="n">dataloader</span><span class="p">:</span>
+        <span class="n">probs</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">buggy_model</span><span class="p">(</span><span class="n">batch_x</span><span class="p">),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss_fn</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">batch_y</span><span class="p">)</span>
+        <span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+        <span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+        <span class="n">total_loss</span> <span class="o">+=</span> <span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span> <span class="o">*</span> <span class="n">batch_x</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="n">val_x</span><span class="p">,</span> <span class="n">val_y</span> <span class="o">=</span> <span class="n">val_loader</span><span class="p">.</span><span class="n">dataset</span><span class="p">.</span><span class="n">x</span><span class="p">,</span> <span class="n">val_loader</span><span class="p">.</span><span class="n">dataset</span><span class="p">.</span><span class="n">y</span>
+<span class="n">accuracy</span> <span class="o">=</span> <span class="p">(</span><span class="n">buggy_model</span><span class="p">(</span><span class="n">val_x</span><span class="p">).</span><span class="n">argmax</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="n">val_y</span><span class="p">).</span><span class="nb">float</span><span class="p">().</span><span class="n">mean</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="sa">f</span><span class="s">"last-epoch loss </span><span class="si">{</span><span class="n">total_loss</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">dataloader</span><span class="p">.</span><span class="n">dataset</span><span class="p">)</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">, validation accuracy </span><span class="si">{</span><span class="n">accuracy</span><span class="si">:</span><span class="p">.</span><span class="mi">3</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">last-epoch loss 0.337, validation accuracy 0.960
+</code></pre>
+
+<p>The accuracy looks fine, and that’s the trap: on an easy problem a broken loop can still score well, so a good number doesn’t prove a loop is right. The loss is what gives the softmax bug away. A correct loop trained this long drives the loss below 0.1, but with softmax applied first a two-class loss can never fall below $\ln(1 + e^{-1}) \approx 0.31$, and this one stalls at 0.337. Here are the four bugs:</p>
+
+<ul>
+  <li><strong>Softmax before <code>CrossEntropyLoss</code>.</strong> <code>nn.CrossEntropyLoss()</code> already includes the log-softmax operation internally, so the loss is computed on the wrong quantity.</li>
+  <li><strong>No <code>optimizer.zero_grad()</code>.</strong> Gradients accumulate by default in PyTorch. If you forget to clear them, each update will include gradients from previous batches.</li>
+  <li><strong>No <code>.to(device)</code>.</strong> If your model is on GPU but your input is on CPU, PyTorch will raise an error. The loop above only runs because nothing was moved at all, so it silently trains on the CPU.</li>
+  <li><strong>No <code>model.train()</code> or <code>model.eval()</code>.</strong> Use <code>model.train()</code> during training and <code>model.eval()</code> (with <code>torch.no_grad()</code>) during evaluation or inference. With no dropout or normalization layers this model behaves the same either way, which is exactly how the bug hides until you add one.</li>
+</ul>
+
+<p><strong>Follow-up:</strong> Now scale this exact step to a language model whose logits have shape <code>(B, T, V)</code>. What changes? The next block answers it.</p>
+
+<h2 id="how-this-connects-to-large-language-models">How This Connects to Large Language Models</h2>
+
+<p>The same PyTorch ideas scale up to LLMs.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Small tutorial example</th>
+      <th>LLM equivalent</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Input features <code>[batch, input_dim]</code></td>
+      <td>Token embeddings <code>[batch, sequence, hidden_dim]</code></td>
+    </tr>
+    <tr>
+      <td><code>nn.Linear</code> layer</td>
+      <td>Q/K/V projections, MLP layers, output projection</td>
+    </tr>
+    <tr>
+      <td>Cross-entropy over two classes</td>
+      <td>Cross-entropy over vocabulary tokens</td>
+    </tr>
+    <tr>
+      <td>Dataset of synthetic examples</td>
+      <td>Dataset of tokenized text sequences</td>
+    </tr>
+    <tr>
+      <td>Training loop</td>
+      <td>Distributed pretraining or fine-tuning loop</td>
+    </tr>
+    <tr>
+      <td><code>state_dict</code></td>
+      <td>Model checkpoint</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>A transformer is larger and more complex than the small classifier above, but the training pattern is the same, with one extra step: flatten the batch and sequence dimensions, and shift the targets by one position, because the logits at position $t$ predict token $t+1$ (Part 4 builds these targets). Here a tiny embedding-plus-linear model stands in for the transformer that Part 3 builds:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">torch</span><span class="p">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">vocab_size</span> <span class="o">=</span> <span class="mi">50</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="n">Sequential</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Embedding</span><span class="p">(</span><span class="n">vocab_size</span><span class="p">,</span> <span class="mi">16</span><span class="p">),</span> <span class="n">nn</span><span class="p">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">))</span>   <span class="c1"># stand-in LM
+</span><span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">optim</span><span class="p">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+<span class="n">input_ids</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">vocab_size</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>                                 <span class="c1"># (B, T)
+</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">input_ids</span><span class="p">)</span>                                   <span class="c1"># (B, T, V)
+</span><span class="n">loss</span> <span class="o">=</span> <span class="n">loss_fn</span><span class="p">(</span><span class="n">logits</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">logits</span><span class="p">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)),</span> <span class="c1"># predict token t+1 from tokens &lt;= t
+</span>               <span class="n">input_ids</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:].</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+
+<span class="n">optimizer</span><span class="p">.</span><span class="n">zero_grad</span><span class="p">()</span>
+<span class="n">loss</span><span class="p">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="n">optimizer</span><span class="p">.</span><span class="n">step</span><span class="p">()</span>
+<span class="k">print</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">logits</span><span class="p">.</span><span class="n">shape</span><span class="p">),</span> <span class="sa">f</span><span class="s">"loss </span><span class="si">{</span><span class="n">loss</span><span class="p">.</span><span class="n">item</span><span class="p">()</span><span class="si">:</span><span class="p">.</span><span class="mi">2</span><span class="n">f</span><span class="si">}</span><span class="s">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<pre><code class="language-text">(2, 6, 50) loss 3.98
+</code></pre>
+
+<p>The logits keep their <code>(B, T, V)</code> shape, and the first loss, 3.98, sits near $\ln 50 \approx 3.91$, as it should for an untrained model that spreads its probability evenly.</p>
+
+<p>The key difference is scale: LLMs involve billions of parameters, huge datasets, specialized kernels, distributed training, mixed precision, checkpointing, and careful memory management. But the PyTorch foundation remains the same.</p>
+
+<p><strong>Follow-up:</strong> What else changes when this loop becomes an LLM fine-tuning run? Question 7 below answers it.</p>
+
+<h2 id="summary">Summary</h2>
+
+<p>A PyTorch training step is five lines: forward pass, loss, <code>zero_grad</code>, <code>backward</code>, and <code>step</code>. Tensors carry a shape, a dtype, and a device, and many bugs are a mismatch in one of the three; <code>view</code>, <code>transpose</code>, and broadcasting do most of the reshaping, and <code>bfloat16</code> halves memory without <code>float16</code>’s overflow. Autograd records the forward pass and adds each gradient into <code>.grad</code>, which is why gradients must be cleared every step. <code>nn.Module</code> holds the parameters, <code>Dataset</code> and <code>DataLoader</code> serve shuffled batches, and <code>CrossEntropyLoss</code> takes raw logits and integer labels. Evaluate on held-out data with <code>model.eval()</code> and <code>torch.no_grad()</code>, and save the <code>state_dict</code>. An LLM uses the same loop, plus a reshape of <code>(B, T, V)</code> logits and targets shifted by one position.</p>
+
+<h2 id="interview-questions-and-answers">Interview Questions and Answers</h2>
+
+<h3 id="thread-1-the-training-step">Thread 1: The Training Step</h3>
+
+<h4 id="question-1-why-do-we-call-optimizerzero_grad-before-lossbackward-could-it-go-anywhere-else">Question 1. Why do we call <code>optimizer.zero_grad()</code> before <code>loss.backward()</code>? Could it go anywhere else?</h4>
+
+<p><code>backward()</code> adds each new gradient into the parameter’s <code>.grad</code> field, as the autograd block showed when 7 became 14. Without clearing, the second step would use the sum of two batches’ gradients, the third step three batches’, and so on, so the effective step size keeps growing and the updates point in a stale direction.</p>
+
+<p>The call only has to happen somewhere between one <code>optimizer.step()</code> and the next <code>loss.backward()</code>. Putting it at the top of the loop, or right after <code>step()</code>, is equally correct. Since PyTorch 2.0 it sets gradients to <code>None</code> by default rather than filling them with zeros, which saves a little memory and lets the next <code>backward()</code> write instead of add.</p>
+
+<h4 id="question-2-you-said-gradients-are-added-into-grad-why-would-pytorch-accumulate-instead-of-overwrite">Question 2. You said gradients are added into <code>.grad</code>. Why would PyTorch accumulate instead of overwrite?</h4>
+
+<p>Accumulation is what lets you train with a batch that does not fit in memory. Run <code>backward()</code> on four micro-batches of 8, with each loss divided by 4, and <code>.grad</code> holds the gradient of the average loss over all 32 examples; one <code>optimizer.step()</code> then makes the same update as a single batch of 32. Part 4 implements this <em>gradient accumulation</em> and checks that the two match.</p>
+
+<p>The same design supports models where one parameter is used in several places, such as tied embedding and output weights: each use contributes its share, and the shares must add up.</p>
+
+<h4 id="question-3-your-loss-goes-down-but-validation-accuracy-stays-near-chance-what-do-you-check-first">Question 3. Your loss goes down but validation accuracy stays near chance. What do you check first?</h4>
+
+<p>Start with the cheap, common bugs. Check that the labels are class indices of shape <code>[batch_size]</code> and that they line up with the inputs: if a shuffle is applied to one but not the other, a large enough model memorizes the now-random labels, so the training loss still drifts down while validation stays at chance. Check that you evaluate the model you trained, in <code>model.eval()</code>, on data with the same preprocessing.</p>
+
+<p>Then make the model overfit a tiny subset, say 32 examples. A correct pipeline drives the training loss close to zero on a subset that small. If it cannot, the bug is in the model or the loss; if it can but validation stays at chance, the problem is the data, the split, or the evaluation code.</p>
+
+<h4 id="question-4-what-do-modeltrain-and-modeleval-actually-change-and-why-use-torchno_grad-as-well">Question 4. What do <code>model.train()</code> and <code>model.eval()</code> actually change, and why use <code>torch.no_grad()</code> as well?</h4>
+
+<p>They flip a flag on every submodule, and only some layers read it. Dropout drops activations in training mode and passes everything through in eval mode. Batch normalization uses batch statistics and updates its running averages in training mode, and uses the stored averages in eval mode. Linear layers, ReLU, and LayerNorm behave the same in both modes.</p>
+
+<p><code>torch.no_grad()</code> is a separate switch: it stops autograd from recording the graph, so activations are not kept for a backward pass that will never run. It saves memory and time but does not change dropout or normalization, so evaluation needs both. <code>torch.inference_mode()</code> is a stricter, slightly faster version of <code>no_grad</code> for pure inference.</p>
+
+<h3 id="thread-2-shapes-devices-and-scale">Thread 2: Shapes, Devices, and Scale</h3>
+
+<h4 id="question-5-what-is-the-difference-between-view-and-reshape-and-why-does-contiguous-show-up-after-transpose">Question 5. What is the difference between <code>view</code> and <code>reshape</code>, and why does <code>.contiguous()</code> show up after <code>transpose</code>?</h4>
+
+<p>A tensor is a block of memory plus <em>strides</em>, the number of elements to skip to move one step along each dimension. <code>transpose</code> only swaps the strides, so it is free, but the result is no longer laid out row by row. <code>view</code> reinterprets the existing memory and refuses when the requested shape is incompatible with the strides, which is what happens if you merge the head dimensions of a transposed tensor.</p>
+
+<p><code>.contiguous()</code> copies the data into row-major order, after which <code>view</code> works. <code>reshape</code> does the same thing automatically: it returns a view when it can and a copy when it must. Multi-head attention code uses <code>transpose(1, 2).contiguous().view(B, T, d)</code> or <code>reshape</code> to concatenate heads, as Part 3 shows.</p>
+
+<h4 id="question-6-your-script-fails-with-expected-all-tensors-to-be-on-the-same-device-how-do-you-fix-it-and-prevent-it">Question 6. Your script fails with “Expected all tensors to be on the same device.” How do you fix it and prevent it?</h4>
+
+<p>Pick the device once, at the top, and move both the model and every batch to it. Note the asymmetry: <code>model.to(device)</code> moves a module’s parameters in place, while <code>tensor.to(device)</code> returns a new tensor, so <code>batch_x.to(device)</code> without assignment does nothing. Create the optimizer after moving the model, and create new tensors inside the model (masks, position ids) with <code>device=x.device</code> so they follow the input.</p>
+
+<p>When loading a checkpoint saved on a GPU into a CPU-only process, pass <code>map_location="cpu"</code> to <code>torch.load</code>, as the save-and-load block does. Code written this way runs unchanged on CUDA, MPS, and CPU.</p>
+
+<h4 id="question-7-how-does-this-small-classifier-loop-map-to-fine-tuning-an-llm">Question 7. How does this small classifier loop map to fine-tuning an LLM?</h4>
+
+<p>The five lines stay. The loss call changes: logits of shape <code>(B, T, V)</code> are flattened to <code>(B·T, V)</code>, targets are the inputs shifted by one position, and prompt and padding positions get the target <code>-100</code> so <code>CrossEntropyLoss</code> ignores them (Part 2 and Part 4). The model is a transformer from Part 3 instead of an MLP, and LoRA (Part 5) may freeze most of it.</p>
+
+<p>Around the loop, memory and stability tools are added: <code>bfloat16</code> autocast, gradient accumulation to reach a large effective batch, activation checkpointing to trade compute for memory, gradient clipping at norm 1.0, and a warmup-plus-cosine learning-rate schedule. At scale, distributed data parallel copies the loop to every GPU and averages gradients between <code>backward()</code> and <code>step()</code>. Part 4 builds each of these.</p>
+
+<h2 id="where-to-go-next">Where to Go Next</h2>
+
+<p>Each part below picks up where this one stops. The code on every page runs on a CPU in seconds, and the pages from Part 3 onward reuse the small transformer built in Part 3.</p>
+
+<ul>
+  <li><a href="pytorch-math.html">Part 2: The Math of LLMs in Code</a>: similarity, softmax and temperature, sampling (greedy, top-k, top-p, min-p), cross-entropy, perplexity, KL divergence, and the chain rule. Supports Chapters 6, 9, 11, and 13.</li>
+  <li><a href="pytorch-transformer.html">Part 3: The Transformer in PyTorch</a>: attention from scratch, multi-head and grouped-query attention, RoPE, RMSNorm, SwiGLU, and a complete MiniGPT. Supports Chapters 7, 13, and 14.</li>
+  <li><a href="pytorch-training.html">Part 4: Data and Training Loops</a>: tokenization, sequence packing, loss masking for fine-tuning, learning-rate schedules, gradient accumulation, mixed precision, activation checkpointing, checkpoints, and distributed data parallel. Supports Chapters 8 and 9.</li>
+  <li><a href="pytorch-finetuning-inference.html">Part 5: Fine-Tuning and Inference</a>: LoRA from scratch, PEFT and QLoRA, the KV cache, generation loops, speculative decoding, and INT8 quantization. Supports Chapters 10 and 13.</li>
+  <li><a href="pytorch-alignment-rag-eval.html">Part 6: Alignment, RAG, and Evaluation</a>: reward models, DPO, PPO and GRPO objectives, embeddings and a vector store, contrastive training, perplexity, and BLEU. Supports Chapters 4, 5, 11, and 12.</li>
+</ul>
+
+<p>For runnable versions organized by book chapter, see the <a href="https://github.com/AIEngineeringInterviews/book-code/tree/main/notebooks"><code>book-code</code> notebooks</a>. Each notebook pairs with one chapter and checks its claims with assertions, for example that cached generation produces exactly the same tokens as uncached generation.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>

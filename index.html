@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AI Engineering Interviews</title>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 40px auto;
+      padding: 0 24px;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 28px auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    p {
+      margin-bottom: 1rem;
+    }
+
+    blockquote {
+      border-left: 4px solid #d0d7de;
+      padding-left: 16px;
+      color: #57606a;
+    }
+
+    mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    /* ---------- Code: inline ---------- */
+    :not(pre) > code {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      background: #eef2f7;
+      color: #9a3412;
+      padding: 0.12em 0.4em;
+      border-radius: 5px;
+    }
+
+    /* ---------- Code: block cards ---------- */
+    div.highlighter-rouge {
+      position: relative;
+      margin: 26px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, #1e293b, #172033);
+      border-bottom: 1px solid #263244;
+      font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .code-bar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .code-bar .dot.r { background: #ff5f57; }
+    .code-bar .dot.y { background: #febc2e; }
+    .code-bar .dot.g { background: #28c840; margin-right: 8px; }
+    .code-bar .lang { color: #7dd3fc; }
+    .code-bar .copy {
+      margin-left: auto;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #cbd5e1;
+      background: #263244;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .code-bar .copy:hover { background: #334155; color: #ffffff; }
+    div.highlighter-rouge pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+    div.highlighter-rouge .highlight { margin: 0; background: transparent; }
+
+    /* Output panels: lighter, attached to the code card above them */
+    div.highlighter-rouge.is-output {
+      background: #f8fafc;
+      box-shadow: 0 0 0 1px #dbe3ec;
+      border-left: 4px solid #22c55e;
+    }
+    div.highlighter-rouge.is-output .code-bar {
+      background: #eef2f7;
+      border-bottom: 1px solid #dbe3ec;
+      color: #15803d;
+    }
+    div.highlighter-rouge.is-output pre { color: #1e293b; font-size: 13.5px; }
+    div.highlighter-rouge.has-output { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    div.highlighter-rouge.is-output.follows-code { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+
+    /* Plain text blocks that are not program output */
+    div.highlighter-rouge.is-plain { background: #f8fafc; box-shadow: 0 0 0 1px #dbe3ec; }
+    div.highlighter-rouge.is-plain .code-bar { background: #eef2f7; border-bottom: 1px solid #dbe3ec; color: #64748b; }
+    div.highlighter-rouge.is-plain pre { color: #1e293b; }
+
+    /* ---------- Syntax colors (Rouge token classes) ---------- */
+    .highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #7c8aa5; font-style: italic; }
+    .highlight .k, .highlight .kn, .highlight .kd, .highlight .kr, .highlight .kp, .highlight .ow { color: #c792ea; }
+    .highlight .kc, .highlight .bp { color: #ff9e64; }
+    .highlight .nn, .highlight .nc { color: #7dd3fc; }
+    .highlight .nf, .highlight .fm { color: #82aaff; }
+    .highlight .nb, .highlight .bp { color: #f78c6c; }
+    .highlight .nd { color: #ffcb6b; }
+    .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd,
+    .highlight .sh, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sc, .highlight .dl { color: #c3e88d; }
+    .highlight .sa, .highlight .se, .highlight .si { color: #89ddff; }
+    .highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mo, .highlight .il { color: #f78c6c; }
+    .highlight .o { color: #89ddff; }
+    .highlight .p { color: #a6b3c8; }
+    .highlight .n, .highlight .nv, .highlight .nx { color: #e2e8f0; }
+    .highlight .err { color: #ff5370; background: transparent; }
+
+    /* ---------- Site navigation ---------- */
+    body { margin: 0; }
+    .site-nav {
+      border-bottom: 1px solid #e5e7eb;
+      background: #f8fafc;
+      font-size: 15px;
+    }
+    .site-nav .inner {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 22px;
+      align-items: baseline;
+    }
+    .site-nav a { color: #24292f; text-decoration: none; }
+    .site-nav a:hover { color: #0969da; text-decoration: underline; }
+    .site-nav a.brand { font-weight: 600; margin-right: auto; }
+    .site-nav a.current { color: #0969da; font-weight: 600; }
+    .notebook-link {
+      margin: 0 0 24px;
+      padding: 10px 14px;
+      background: #f0f7ff;
+      border: 1px solid #c8e1ff;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    .page-footer {
+      max-width: 802px;
+      width: calc(100% - 48px);
+      margin: 48px auto 40px;
+      padding: 16px 0 0;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 15px;
+    }
+    .page-footer a { color: #0969da; text-decoration: none; }
+    .page-footer a:hover { text-decoration: underline; }
+    .page-footer .next { margin-left: auto; text-align: right; }
+  </style>
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <!-- Links are absolute so they work without JavaScript; the script below rewrites
+       them relative to the page, so the same layout also works in a local preview. -->
+  <nav class="site-nav" aria-label="Site">
+    <div class="inner">
+      <a class="brand" data-page="" href="https://aiengineeringinterviews.github.io/">AI Engineering Interviews</a>
+      <a data-page="" href="https://aiengineeringinterviews.github.io/">Home</a>
+      <a data-page="prerequisites/math-prerequisite.html" href="https://aiengineeringinterviews.github.io/prerequisites/math-prerequisite.html">Math</a>
+      <a data-page="prerequisites/pytorch-tutorial.html" data-section="pytorch" href="https://aiengineeringinterviews.github.io/prerequisites/pytorch-tutorial.html">PyTorch (Parts 1&ndash;6)</a>
+      <a data-page="chapters/serving.html" href="https://aiengineeringinterviews.github.io/chapters/serving.html">Serving</a>
+      <a href="https://github.com/AIEngineeringInterviews/book-code">Code (GitHub)</a>
+    </div>
+  </nav>
+
+  <main>
+    
+<h1 id="ai-engineering-interviews">AI Engineering Interviews</h1>
+
+<!-- AUTHOR CHECK: replace with final print cover -->
+<p align="center">
+  <img src="assets/images/cover-photo.jpeg" alt="AI Engineering Interviews book cover" width="320" />
+</p>
+
+<p>Welcome to the companion website for <em>AI Engineering Interviews</em>.</p>
+
+<p><em>AI Engineering Interviews</em> is a practical guide to preparing for modern AI engineering and generative AI interviews.</p>
+
+<p>This site holds what didn’t fit in print: a math refresher, a six-part PyTorch series that builds one small Llama-style model from scratch, an online chapter on serving LLMs in production, and a runnable notebook for each chapter of the book. Each piece of code answers a practical interview question, such as “How do you add a KV cache to a generation loop?” or “How do you write the DPO loss?”, and checks its own answer, for example that cached generation matches uncached generation token for token. Everything runs on a laptop CPU, with no GPU or API key.</p>
+
+<h2 id="where-to-start">Where to Start</h2>
+
+<ul>
+  <li><strong>Refresh the math.</strong> Read <a href="prerequisites/math-prerequisite.html">Math Foundations for AI Engineering</a> alongside Chapter 6. It covers the linear algebra, probability, and calculus behind softmax, cross-entropy, and backpropagation, and <a href="prerequisites/pytorch-math.html">PyTorch Part 2</a> checks the same formulas numerically.</li>
+  <li><strong>Learn PyTorch for interviews.</strong> Work through the <a href="#the-pytorch-series">PyTorch series</a> in order. Start at Part 1 if you are new to PyTorch, or at Part 3 if you already write it and want to build a transformer from a blank file.</li>
+  <li><strong>Go to production.</strong> Read <a href="chapters/serving.html">LLM Serving and Productionization</a>, the online chapter on what happens after the demo works: cost, caching, routing, guardrails, monitoring, and evaluation on live traffic.</li>
+</ul>
+
+<p>The PyTorch series builds one small model from scratch and is organized like a coding interview. The chapter notebooks are organized by book chapter and check each chapter’s claims and arithmetic.</p>
+
+<h2 id="the-pytorch-series">The PyTorch Series</h2>
+
+<p>Parts 1 and 2 set up the tools and the math. Parts 3–6 build <code>MiniGPT</code>, a small Llama-style model, and then train, fine-tune, serve, and align it. Each part has a companion notebook with the page’s code, ready to run in Jupyter or Colab; the notebooks for Parts 4–6 include Part 3’s model code, so each one runs on its own.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Part</th>
+      <th>Book chapters</th>
+      <th>Notebook</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="prerequisites/pytorch-tutorial.html">Part 1: Fundamentals</a></td>
+      <td>All (the tools every later part uses)</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part1_fundamentals.ipynb"><code>part1_fundamentals.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td><a href="prerequisites/pytorch-math.html">Part 2: The Math of LLMs in Code</a></td>
+      <td>6, 11, 13</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part2_math.ipynb"><code>part2_math.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td><a href="prerequisites/pytorch-transformer.html">Part 3: The Transformer in PyTorch</a></td>
+      <td>7, 13, 14</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part3_transformer.ipynb"><code>part3_transformer.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td><a href="prerequisites/pytorch-training.html">Part 4: Data and Training Loops</a></td>
+      <td>8, 9, 10</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part4_training.ipynb"><code>part4_training.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td><a href="prerequisites/pytorch-finetuning-inference.html">Part 5: Fine-Tuning and Inference</a></td>
+      <td>10, 13</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part5_finetuning_inference.ipynb"><code>part5_finetuning_inference.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6: Alignment, RAG, and Evaluation</a></td>
+      <td>11, 12, 4, 5</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part6_alignment_rag_eval.ipynb"><code>part6_alignment_rag_eval.ipynb</code></a></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>All six notebooks are in <a href="https://github.com/AIEngineeringInterviews/book-code/tree/main/pytorch-series"><code>book-code/pytorch-series</code></a>.</p>
+
+<h2 id="online-chapter">Online Chapter</h2>
+
+<p><a href="chapters/serving.html">LLM Serving and Productionization</a> is the Serving chapter the printed book points to. It supports Chapter 2 (the self-host versus API decision), Chapter 4 (routing and guardrails in RAG and agent systems), Chapter 5 (evaluation), and Chapter 13 (LLM Inference). Chapter 13 works inside the inference engine; this chapter works one level up, at the production system that wraps it.</p>
+
+<h2 id="find-your-chapter">Find Your Chapter</h2>
+
+<p>Each row lists the site pages that support a chapter and the chapter’s notebook. All chapter notebooks are in <a href="https://github.com/AIEngineeringInterviews/book-code/tree/main/notebooks"><code>book-code/notebooks</code></a>.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Chapter</th>
+      <th>On this site</th>
+      <th>Chapter notebook</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1 Hello, AI Engineering!</td>
+      <td>None (the chapter is conceptual)</td>
+      <td>None</td>
+    </tr>
+    <tr>
+      <td>2 Pretrained Models</td>
+      <td><a href="chapters/serving.html">Serving</a>: self-host versus API, routing</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch02_pretrained_models.ipynb"><code>ch02_pretrained_models.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>3 Prompt Engineering</td>
+      <td><a href="chapters/serving.html">Serving</a>: structured output</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch03_prompt_engineering.ipynb"><code>ch03_prompt_engineering.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>4 RAG and Agents</td>
+      <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: embeddings, vector store; <a href="chapters/serving.html">Serving</a>: routing, guardrails</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch04_rag_and_agents.ipynb"><code>ch04_rag_and_agents.ipynb</code></a> (includes a tool-calling agent loop)</td>
+    </tr>
+    <tr>
+      <td>5 Evaluation</td>
+      <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: perplexity, BLEU; <a href="chapters/serving.html">Serving</a>: evaluation in production</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch05_evaluation.ipynb"><code>ch05_evaluation.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>6 Machine Learning Foundation</td>
+      <td><a href="prerequisites/math-prerequisite.html">Math Foundations</a>; <a href="prerequisites/pytorch-tutorial.html">Parts 1–2</a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch06_ml_foundations.ipynb"><code>ch06_ml_foundations.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>7 Transformer Architecture</td>
+      <td><a href="prerequisites/pytorch-transformer.html">Part 3</a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch07_transformer_architecture.ipynb"><code>ch07_transformer_architecture.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>8 Data Preparation</td>
+      <td><a href="prerequisites/pytorch-training.html">Part 4</a>: tokenizer, packing</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch08_data_preparation.ipynb"><code>ch08_data_preparation.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>9 Training of Generative AI Models</td>
+      <td><a href="prerequisites/pytorch-training.html">Part 4</a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch09_training.ipynb"><code>ch09_training.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>10 Fine-Tuning</td>
+      <td><a href="prerequisites/pytorch-training.html">Part 4</a>: loss masking; <a href="prerequisites/pytorch-finetuning-inference.html">Part 5</a>: LoRA</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch10_fine_tuning.ipynb"><code>ch10_fine_tuning.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>11 Alignment</td>
+      <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: reward model, DPO, PPO; <a href="prerequisites/pytorch-math.html">Part 2</a>: KL divergence</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch11_alignment.ipynb"><code>ch11_alignment.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>12 Reasoning Models</td>
+      <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: GRPO advantages</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch12_reasoning_models.ipynb"><code>ch12_reasoning_models.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>13 LLM Inference</td>
+      <td><a href="prerequisites/pytorch-finetuning-inference.html">Part 5</a>: KV cache, speculative decoding, INT8; <a href="prerequisites/pytorch-math.html">Part 2</a>: decoding; <a href="chapters/serving.html">Serving</a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch13_llm_inference.ipynb"><code>ch13_llm_inference.ipynb</code></a></td>
+    </tr>
+    <tr>
+      <td>14 Long Context Modeling</td>
+      <td><a href="prerequisites/pytorch-transformer.html">Part 3</a>: RoPE</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch14_long_context.ipynb"><code>ch14_long_context.ipynb</code></a></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="updates-and-errata">Updates and Errata</h2>
+
+<p>Facts that change after printing, such as prices, model names, and library APIs, will be updated here. To report an error in the book, email <a href="mailto:support@oreilly.com">support@oreilly.com</a>.</p>
+
+  </main>
+
+  <footer class="page-footer" id="page-footer" hidden></footer>
+
+  <script>
+    // Page order for Previous / Next (style guide: Home, Math, PyTorch Parts 1-6, Serving).
+    // `notebook` is the PyTorch series companion notebook in book-code/pytorch-series/.
+    var SITE_PAGES = [
+      { url: '', title: 'Home' },
+      { url: 'prerequisites/math-prerequisite.html', title: 'Math Foundations' },
+      { url: 'prerequisites/pytorch-tutorial.html', title: 'PyTorch Part 1: Fundamentals', notebook: 'part1_fundamentals.ipynb' },
+      { url: 'prerequisites/pytorch-math.html', title: 'PyTorch Part 2: The Math of LLMs in Code', notebook: 'part2_math.ipynb' },
+      { url: 'prerequisites/pytorch-transformer.html', title: 'PyTorch Part 3: The Transformer', notebook: 'part3_transformer.ipynb' },
+      { url: 'prerequisites/pytorch-training.html', title: 'PyTorch Part 4: Data and Training Loops', notebook: 'part4_training.ipynb' },
+      { url: 'prerequisites/pytorch-finetuning-inference.html', title: 'PyTorch Part 5: Fine-Tuning and Inference', notebook: 'part5_finetuning_inference.ipynb' },
+      { url: 'prerequisites/pytorch-alignment-rag-eval.html', title: 'PyTorch Part 6: Alignment, RAG, and Evaluation', notebook: 'part6_alignment_rag_eval.ipynb' },
+      { url: 'chapters/serving.html', title: 'LLM Serving and Productionization' }
+    ];
+    var NOTEBOOK_BASE = 'https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+    var COLAB_BASE = 'https://colab.research.google.com/github/AIEngineeringInterviews/book-code/blob/main/pytorch-series/';
+
+    (function () {
+      // Find the current page by matching the end of the URL path against the list.
+      // Works on GitHub Pages (with or without ".html") and on file:// previews at any depth.
+      var path = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '/');
+      var index = 0, root = path.replace(/[^\/]*$/, '');
+      for (var i = 1; i < SITE_PAGES.length; i++) {
+        var u = SITE_PAGES[i].url, bare = u.replace(/\.html$/, '');
+        var hit = path.slice(-u.length) === u ? u : (path.slice(-bare.length) === bare ? bare : null);
+        if (hit && path.charAt(path.length - hit.length - 1) === '/') {
+          index = i; root = path.slice(0, path.length - hit.length); break;
+        }
+      }
+      // An unlisted page (say, a new one) keeps the absolute links and gets no footer.
+      if (index === 0 && path.slice(-1) !== '/') return;
+      var depth = SITE_PAGES[index].url.split('/').length - 1;
+      var prefix = depth ? new Array(depth + 1).join('../') : './';
+      var local = location.protocol === 'file:';
+      function href(u) { return prefix + (u || (local ? 'index.html' : '')); }
+
+      // Nav bar: relative links, and highlight the current section.
+      var page = SITE_PAGES[index];
+      document.querySelectorAll('.site-nav a[data-page]').forEach(function (a) {
+        a.href = href(a.getAttribute('data-page'));
+        if (a.classList.contains('brand')) return;
+        var mine = a.getAttribute('data-page') === page.url ||
+          (a.getAttribute('data-section') === 'pytorch' && page.notebook);
+        if (mine) a.classList.add('current');
+      });
+
+      // Companion notebook link for the PyTorch series pages.
+      if (page.notebook) {
+        var box = document.createElement('p');
+        box.className = 'notebook-link';
+        box.innerHTML = 'Run this page: <a href="' + NOTEBOOK_BASE + page.notebook +
+          '">Open the companion notebook</a> (<code>' + page.notebook + '</code>) or <a href="' +
+          COLAB_BASE + page.notebook + '">run it in Colab</a>.';
+        var main = document.querySelector('main'), h1 = main.querySelector('h1');
+        if (h1) h1.insertAdjacentElement('afterend', box); else main.insertBefore(box, main.firstChild);
+      }
+
+      // Previous / Next footer.
+      var footer = document.getElementById('page-footer'), parts = [];
+      if (index > 0) parts.push('<a class="prev" href="' + href(SITE_PAGES[index - 1].url) + '">&larr; Previous: ' + SITE_PAGES[index - 1].title + '</a>');
+      if (index < SITE_PAGES.length - 1) parts.push('<a class="next" href="' + href(SITE_PAGES[index + 1].url) + '">Next: ' + SITE_PAGES[index + 1].title + ' &rarr;</a>');
+      footer.innerHTML = parts.join('');
+      footer.hidden = false;
+    })();
+  </script>
+
+  <script>
+    // Frame each code block with a title bar (language label + copy button),
+    // and attach printed output directly beneath the code that produced it.
+    // First wrap any bare <pre> (no Rouge wrapper) so every block has the same structure.
+    document.querySelectorAll('main pre').forEach(function (pre) {
+      if (pre.closest('div.highlighter-rouge')) return;
+      var code = pre.querySelector('code');
+      var lang = ((code && code.className) || '').match(/language-(\w+)/);
+      var wrap = document.createElement('div');
+      wrap.className = 'highlighter-rouge language-' + (lang ? lang[1] : 'text');
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
+    document.querySelectorAll('div.highlighter-rouge').forEach(function (block) {
+      if (/language-plaintext/.test(block.className)) block.className += ' language-text';
+      var lang = (block.className.match(/language-(\w+)/) || [])[1] || 'text';
+      var prev = block.previousElementSibling;
+      var afterCode = prev && prev.matches('div.highlighter-rouge') && !/language-text/.test(prev.className);
+      var label;
+      if (lang === 'text' && afterCode) {
+        block.classList.add('is-output', 'follows-code');
+        prev.classList.add('has-output');
+        label = 'Output';
+      } else if (lang === 'text') {
+        block.classList.add('is-plain');
+        label = 'Text';
+      } else {
+        label = { python: 'Python', bash: 'Shell', json: 'JSON' }[lang] || lang;
+      }
+      var bar = document.createElement('div');
+      bar.className = 'code-bar';
+      var dots = label === 'Output' || label === 'Text' ? '' :
+        '<span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>';
+      bar.innerHTML = dots + '<span class="lang">' + label + '</span>' +
+        '<button class="copy" type="button">Copy</button>';
+      bar.querySelector('.copy').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(block.querySelector('pre').innerText).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+        });
+      });
+      block.insertBefore(bar, block.firstChild);
+    });
+  </script>
+</body>
+</html>
