@@ -223,161 +223,187 @@
 
 <p>Welcome to the companion website for <em>AI Engineering Interviews</em>.</p>
 
-<p><em>AI Engineering Interviews</em> is a practical guide to preparing for modern AI engineering and generative AI interviews.</p>
+<p><em>AI Engineering Interviews</em> is a practical guide designed to help readers develop the technical knowledge, problem-solving abilities, and implementation skills needed to succeed in modern AI engineering and generative AI interviews.</p>
 
-<p>This site holds what didn’t fit in print: a math refresher, a six-part PyTorch series that builds one small Llama-style model from scratch, an online chapter on serving LLMs in production, and a runnable notebook for each chapter of the book. Each piece of code answers a practical interview question, such as “How do you add a KV cache to a generation loop?” or “How do you write the DPO loss?”, and checks its own answer, for example that cached generation matches uncached generation token for token. Everything runs on a laptop CPU, with no GPU or API key.</p>
+<p>This website extends the book with supplementary learning materials, hands-on tutorials, executable Jupyter notebooks, and additional technical content. These resources are designed to bridge the gap between theoretical understanding and practical implementation.</p>
+
+<p>The companion materials include:</p>
+
+<ul>
+  <li><strong>Mathematical foundations:</strong> A comprehensive refresher on the mathematical concepts underlying machine learning and generative AI.</li>
+  <li><strong>PyTorch series:</strong> A six-part, implementation-focused tutorial series that guides readers through building a Llama-style language model from scratch.</li>
+  <li><strong>Supplementary chapter:</strong> An online chapter dedicated to LLM serving and productionization, covering the challenges of deploying and operating AI systems at scale.</li>
+  <li><strong>Chapter notebooks:</strong> Executable Jupyter notebooks featuring practical implementations, numerical experiments, and programmatic validation of key concepts covered in the book.</li>
+</ul>
+
+<p>All companion notebooks are designed to run on a standard laptop CPU, without requiring GPUs, API keys, pretrained model downloads, or external datasets.</p>
 
 <h2 id="where-to-start">Where to Start</h2>
 
 <ul>
-  <li><strong>Refresh the math.</strong> Read <a href="prerequisites/math-prerequisite.html">Math Foundations for AI Engineering</a> alongside Chapter 6. It covers the linear algebra, probability, and calculus behind softmax, cross-entropy, and backpropagation, and <a href="prerequisites/pytorch-math.html">PyTorch Part 2</a> checks the same formulas numerically.</li>
-  <li><strong>Learn PyTorch for interviews.</strong> Work through the <a href="#the-pytorch-series">PyTorch series</a> in order. Start at Part 1 if you are new to PyTorch, or at Part 3 if you already write it and want to build a transformer from a blank file.</li>
-  <li><strong>Go to production.</strong> Read <a href="chapters/serving.html">LLM Serving and Productionization</a>, the online chapter on what happens after the demo works: cost, caching, routing, guardrails, monitoring, and evaluation on live traffic.</li>
+  <li><strong>Strengthen your mathematical foundations.</strong> Explore <a href="prerequisites/math-prerequisite.html">Math Foundations for AI Engineering</a> alongside Chapter 6 to review essential concepts in linear algebra, probability, and calculus. <a href="prerequisites/pytorch-math.html">PyTorch Part 2</a> complements these foundations with numerical implementations.</li>
+  <li><strong>Develop practical PyTorch skills.</strong> Work through the <a href="#the-pytorch-series">PyTorch series</a> to strengthen your implementation skills and prepare for technical coding interviews. Beginners can start with Part 1, while readers already familiar with PyTorch can proceed directly to Part 3 to explore transformer implementation.</li>
+  <li><strong>Explore production AI systems.</strong> Read <a href="chapters/serving.html">LLM Serving and Productionization</a> to gain a deeper understanding of inference infrastructure, cost optimization, caching, routing, guardrails, monitoring, and production evaluation.</li>
+  <li><strong>Reinforce your understanding through code.</strong> Explore the <a href="https://github.com/AIEngineeringInterviews/book-code">companion code repository</a> to access chapter-specific notebooks, experiment with different configurations, and deepen your understanding through hands-on implementation.</li>
 </ul>
-
-<p>The PyTorch series builds one small model from scratch and is organized like a coding interview. The chapter notebooks are organized by book chapter and check each chapter’s claims and arithmetic.</p>
 
 <h2 id="the-pytorch-series">The PyTorch Series</h2>
 
-<p>Parts 1 and 2 set up the tools and the math. Parts 3–6 build <code>MiniGPT</code>, a small Llama-style model, and then train, fine-tune, serve, and align it. Each part has a companion notebook with the page’s code, ready to run in Jupyter or Colab; the notebooks for Parts 4–6 include Part 3’s model code, so each one runs on its own.</p>
+<p>This six-part series provides a hands-on approach to learning PyTorch and developing the implementation skills needed for AI engineering interviews.</p>
+
+<p>Parts 1 and 2 establish the programming and mathematical foundations, while Parts 3–6 guide readers through building <strong>MiniGPT</strong>, a small Llama-style language model, from scratch. The series progressively covers model architecture, training, fine-tuning, inference, alignment, retrieval-augmented generation, and evaluation.</p>
+
+<p>Each tutorial is accompanied by an executable Jupyter notebook that can be run locally or in Google Colab. Notebooks for Parts 4–6 include the required model implementation from Part 3, allowing them to be executed independently.</p>
 
 <table>
   <thead>
     <tr>
-      <th>Part</th>
-      <th>Book chapters</th>
+      <th>Tutorial</th>
+      <th>Related Book Chapters</th>
       <th>Notebook</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td><a href="prerequisites/pytorch-tutorial.html">Part 1: Fundamentals</a></td>
-      <td>All (the tools every later part uses)</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part1_fundamentals.ipynb"><code>part1_fundamentals.ipynb</code></a></td>
+      <td>All chapters</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part1_fundamentals.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td><a href="prerequisites/pytorch-math.html">Part 2: The Math of LLMs in Code</a></td>
       <td>6, 11, 13</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part2_math.ipynb"><code>part2_math.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part2_math.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td><a href="prerequisites/pytorch-transformer.html">Part 3: The Transformer in PyTorch</a></td>
       <td>7, 13, 14</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part3_transformer.ipynb"><code>part3_transformer.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part3_transformer.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td><a href="prerequisites/pytorch-training.html">Part 4: Data and Training Loops</a></td>
       <td>8, 9, 10</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part4_training.ipynb"><code>part4_training.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part4_training.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td><a href="prerequisites/pytorch-finetuning-inference.html">Part 5: Fine-Tuning and Inference</a></td>
       <td>10, 13</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part5_finetuning_inference.ipynb"><code>part5_finetuning_inference.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part5_finetuning_inference.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6: Alignment, RAG, and Evaluation</a></td>
-      <td>11, 12, 4, 5</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part6_alignment_rag_eval.ipynb"><code>part6_alignment_rag_eval.ipynb</code></a></td>
+      <td>4, 5, 11, 12</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/pytorch-series/part6_alignment_rag_eval.ipynb">View Notebook</a></td>
     </tr>
   </tbody>
 </table>
 
-<p>All six notebooks are in <a href="https://github.com/AIEngineeringInterviews/book-code/tree/main/pytorch-series"><code>book-code/pytorch-series</code></a>.</p>
+<p>All six companion notebooks are available in the <a href="https://github.com/AIEngineeringInterviews/book-code/tree/main/pytorch-series">PyTorch series GitHub repository</a>.</p>
 
-<h2 id="online-chapter">Online Chapter</h2>
+<h2 id="online-chapter">Supplementary Chapter: LLM Serving and Productionization</h2>
 
-<p><a href="chapters/serving.html">LLM Serving and Productionization</a> is the Serving chapter the printed book points to. It supports Chapter 2 (the self-host versus API decision), Chapter 4 (routing and guardrails in RAG and agent systems), Chapter 5 (evaluation), and Chapter 13 (LLM Inference). Chapter 13 works inside the inference engine; this chapter works one level up, at the production system that wraps it.</p>
+<p><a href="chapters/serving.html">LLM Serving and Productionization</a> explores the engineering principles and practical considerations involved in deploying, scaling, and operating large language models in production environments.</p>
 
-<h2 id="find-your-chapter">Find Your Chapter</h2>
+<p>The chapter covers deployment strategies, infrastructure and cost optimization, caching, request routing, structured outputs, guardrails, monitoring, and production evaluation.</p>
 
-<p>Each row lists the site pages that support a chapter and the chapter’s notebook. All chapter notebooks are in <a href="https://github.com/AIEngineeringInterviews/book-code/tree/main/notebooks"><code>book-code/notebooks</code></a>.</p>
+<p>While Chapter 13 (LLM Inference) focuses on the mechanisms and optimization techniques within the inference engine, this supplementary chapter takes a broader, system-level perspective on building reliable and scalable AI applications.</p>
+
+<p>It complements the concepts introduced in Chapters 2 (Pretrained Models), 4 (RAG and Agents), 5 (Evaluation), and 13 (LLM Inference).</p>
+
+<h2 id="find-your-chapter">Chapter-by-Chapter Resources</h2>
+
+<p>The following table maps each chapter of the book to its relevant supplementary materials, tutorials, and executable Jupyter notebooks.</p>
+
+<p>These resources allow readers to reinforce their understanding of individual topics through hands-on implementations, numerical experiments, and practical examples.</p>
+
+<p>All chapter-specific notebooks are available in the <a href="https://github.com/AIEngineeringInterviews/book-code/tree/main/notebooks">companion code repository</a>.</p>
 
 <table>
   <thead>
     <tr>
       <th>Chapter</th>
-      <th>On this site</th>
-      <th>Chapter notebook</th>
+      <th>Supplementary Resources</th>
+      <th>Companion Notebook</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>1 Hello, AI Engineering!</td>
-      <td>None (the chapter is conceptual)</td>
-      <td>None</td>
+      <td>Introductory chapter</td>
+      <td>—</td>
     </tr>
     <tr>
       <td>2 Pretrained Models</td>
       <td><a href="chapters/serving.html">Serving</a>: self-host versus API, routing</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch02_pretrained_models.ipynb"><code>ch02_pretrained_models.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch02_pretrained_models.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>3 Prompt Engineering</td>
       <td><a href="chapters/serving.html">Serving</a>: structured output</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch03_prompt_engineering.ipynb"><code>ch03_prompt_engineering.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch03_prompt_engineering.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>4 RAG and Agents</td>
       <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: embeddings, vector store; <a href="chapters/serving.html">Serving</a>: routing, guardrails</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch04_rag_and_agents.ipynb"><code>ch04_rag_and_agents.ipynb</code></a> (includes a tool-calling agent loop)</td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch04_rag_and_agents.ipynb">View Notebook</a> (includes a tool-calling agent loop)</td>
     </tr>
     <tr>
       <td>5 Evaluation</td>
       <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: perplexity, BLEU; <a href="chapters/serving.html">Serving</a>: evaluation in production</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch05_evaluation.ipynb"><code>ch05_evaluation.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch05_evaluation.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>6 Machine Learning Foundation</td>
       <td><a href="prerequisites/math-prerequisite.html">Math Foundations</a>; <a href="prerequisites/pytorch-tutorial.html">Parts 1–2</a></td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch06_ml_foundations.ipynb"><code>ch06_ml_foundations.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch06_ml_foundations.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>7 Transformer Architecture</td>
       <td><a href="prerequisites/pytorch-transformer.html">Part 3</a></td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch07_transformer_architecture.ipynb"><code>ch07_transformer_architecture.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch07_transformer_architecture.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>8 Data Preparation</td>
       <td><a href="prerequisites/pytorch-training.html">Part 4</a>: tokenizer, packing</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch08_data_preparation.ipynb"><code>ch08_data_preparation.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch08_data_preparation.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>9 Training of Generative AI Models</td>
       <td><a href="prerequisites/pytorch-training.html">Part 4</a></td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch09_training.ipynb"><code>ch09_training.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch09_training.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>10 Fine-Tuning</td>
       <td><a href="prerequisites/pytorch-training.html">Part 4</a>: loss masking; <a href="prerequisites/pytorch-finetuning-inference.html">Part 5</a>: LoRA</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch10_fine_tuning.ipynb"><code>ch10_fine_tuning.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch10_fine_tuning.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>11 Alignment</td>
       <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: reward model, DPO, PPO; <a href="prerequisites/pytorch-math.html">Part 2</a>: KL divergence</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch11_alignment.ipynb"><code>ch11_alignment.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch11_alignment.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>12 Reasoning Models</td>
       <td><a href="prerequisites/pytorch-alignment-rag-eval.html">Part 6</a>: GRPO advantages</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch12_reasoning_models.ipynb"><code>ch12_reasoning_models.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch12_reasoning_models.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>13 LLM Inference</td>
       <td><a href="prerequisites/pytorch-finetuning-inference.html">Part 5</a>: KV cache, speculative decoding, INT8; <a href="prerequisites/pytorch-math.html">Part 2</a>: decoding; <a href="chapters/serving.html">Serving</a></td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch13_llm_inference.ipynb"><code>ch13_llm_inference.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch13_llm_inference.ipynb">View Notebook</a></td>
     </tr>
     <tr>
       <td>14 Long Context Modeling</td>
       <td><a href="prerequisites/pytorch-transformer.html">Part 3</a>: RoPE</td>
-      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch14_long_context.ipynb"><code>ch14_long_context.ipynb</code></a></td>
+      <td><a href="https://github.com/AIEngineeringInterviews/book-code/blob/main/notebooks/ch14_long_context.ipynb">View Notebook</a></td>
     </tr>
   </tbody>
 </table>
 
 <h2 id="updates-and-errata">Updates and Errata</h2>
 
-<p>Facts that change after printing, such as prices, model names, and library APIs, will be updated here. To report an error in the book, email <a href="mailto:support@oreilly.com">support@oreilly.com</a>.</p>
+<p>AI engineering is a rapidly evolving field. This companion website provides a platform for updates, corrections, and supplementary information related to the book, including changes to model offerings, APIs, libraries, and industry practices.</p>
+
+<p>We welcome feedback from readers. To report an error in the book, please contact <a href="mailto:support@oreilly.com">O'Reilly Support</a>. To report issues or suggest improvements to the companion code, please use the <a href="https://github.com/AIEngineeringInterviews/book-code/issues">GitHub Issues page</a>.</p>
 
   </main>
 
